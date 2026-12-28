@@ -12,7 +12,7 @@ import { LineGraph } from '../components/line-graph.js';
 import { SHEET_URLS, parseCsv } from '../services/data-service.js';
 import { fetchCsvCached } from '../services/fetch-csv.js';
 import { FootballLoader } from '../components/loader.js';
-import { POSITION_CODE_MAP, MONTH_EN_TO_NL, parseGoalscorers, parseDate, resultToClass, resultToIcon, calcWinMargin, calcLossMargin, getOpponent, formatName, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
+import { POSITION_CODE_MAP, formatDisplayDate, parseGoalscorers, parseDate, resultToClass, resultToIcon, calcWinMargin, calcLossMargin, getOpponent, formatName, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
 import { PLAYER_TABLE_HEADER_HTML, sliceForTable, resetTableState, buildPlayerRow, appendTableToggle, bindSortableHeaders } from '../components/player-table.js';
 import { initDropdown, bindDropdownClose } from '../components/dropdown.js';
 import { animateMatchCards } from '../components/match-card.js';
@@ -36,7 +36,7 @@ const SEASON_CONFIG = {
         matchRows:  { opponent: 1, date: 2, time: 3, stadium: 4, homeAway: 5, goalsFor: 74, goalsAgainst: 75, goalscorers: 77 },
         playerRows: { first: 4, last: 51 },
         playerCols: { name: colIndex('B'), position: colIndex('D'), goals: colIndex('AD'), matches: colIndex('AE') },
-        statsCell:  { played: [77, colIndex('AE')], wins: [75, colIndex('AG')], draws: [76, colIndex('AG')], losses: [77, colIndex('AG')], goalsFor: [74, colIndex('AE')], goalsAgainst: [75, colIndex('AE')] },
+        statsCell:  { played: [77, colIndex('AE')], wins: [75, colIndex('AG')], draws: [76, colIndex('AG')], losses: [77, colIndex('AG')], goalsAgainst: [75, colIndex('AE')] },
         goldenShoe: { col: colIndex('AD'), gold: 84, silver: 85, bronze: 86 }
     },
     '2025-2026': {
@@ -45,7 +45,7 @@ const SEASON_CONFIG = {
         matchRows:  { opponent: 1, date: 2, time: 3, stadium: 4, homeAway: 5, goalsFor: 74, goalsAgainst: 75, goalscorers: 77 },
         playerRows: { first: 4, last: 51 },
         playerCols: { name: colIndex('B'), position: colIndex('D'), goals: colIndex('AD'), matches: colIndex('AE') },
-        statsCell:  { played: [77, colIndex('AE')], wins: [75, colIndex('AG')], draws: [76, colIndex('AG')], losses: [77, colIndex('AG')], goalsFor: [74, colIndex('AE')], goalsAgainst: [75, colIndex('AE')] },
+        statsCell:  { played: [77, colIndex('AE')], wins: [75, colIndex('AG')], draws: [76, colIndex('AG')], losses: [77, colIndex('AG')], goalsAgainst: [75, colIndex('AE')] },
         goldenShoe: { col: colIndex('AD'), gold: 84, silver: 85, bronze: 86 }
     },
     '2024-2025': {
@@ -54,7 +54,7 @@ const SEASON_CONFIG = {
         matchRows:  { opponent: 1, date: 2, time: 3, stadium: 4, homeAway: 5, goalsFor: 75, goalsAgainst: 76, goalscorers: 78 },
         playerRows: { first: 7, last: 51 },
         playerCols: { name: colIndex('B'), position: colIndex('D'), goals: colIndex('AD'), matches: colIndex('AE') },
-        statsCell:  { played: [78, colIndex('AE')], wins: [76, colIndex('AG')], draws: [77, colIndex('AG')], losses: [78, colIndex('AG')], goalsFor: [75, colIndex('AE')], goalsAgainst: [76, colIndex('AE')] },
+        statsCell:  { played: [78, colIndex('AE')], wins: [76, colIndex('AG')], draws: [77, colIndex('AG')], losses: [78, colIndex('AG')], goalsAgainst: [76, colIndex('AE')] },
         goldenShoe: { col: colIndex('AD'), gold: 84, silver: 85, bronze: 86 }
     },
     '2023-2024': {
@@ -63,7 +63,7 @@ const SEASON_CONFIG = {
         matchRows:  { opponent: 1, date: 2, time: 3, stadium: 4, homeAway: 5, goalsFor: 64, goalsAgainst: 65, goalscorers: 67 },
         playerRows: { first: 7, last: 50 },
         playerCols: { name: colIndex('B'), position: colIndex('D'), goals: colIndex('AC'), matches: colIndex('AD') },
-        statsCell:  { played: [67, colIndex('AD')], wins: [65, colIndex('AF')], draws: [66, colIndex('AF')], losses: [67, colIndex('AF')], goalsFor: [64, colIndex('AD')], goalsAgainst: [65, colIndex('AD')] },
+        statsCell:  { played: [67, colIndex('AD')], wins: [65, colIndex('AF')], draws: [66, colIndex('AF')], losses: [67, colIndex('AF')], goalsAgainst: [65, colIndex('AD')] },
         goldenShoe: { col: colIndex('AC'), gold: 70, silver: 71, bronze: 72 }
     },
     '2022-2023': {
@@ -72,7 +72,7 @@ const SEASON_CONFIG = {
         matchRows:  { opponent: 1, date: 2, time: 3, stadium: 4, homeAway: 5, goalsFor: 73, goalsAgainst: 74, goalscorers: 76 },
         playerRows: { first: 7, last: 52 },
         playerCols: { name: colIndex('B'), position: colIndex('D'), goals: colIndex('Z'), matches: colIndex('AA') },
-        statsCell:  { played: [76, colIndex('AA')], wins: [74, colIndex('AC')], draws: [75, colIndex('AC')], losses: [76, colIndex('AC')], goalsFor: [73, colIndex('AA')], goalsAgainst: [74, colIndex('AA')] },
+        statsCell:  { played: [76, colIndex('AA')], wins: [74, colIndex('AC')], draws: [75, colIndex('AC')], losses: [76, colIndex('AC')], goalsAgainst: [74, colIndex('AA')] },
         goldenShoe: { col: colIndex('Z'), gold: 79, silver: 80, bronze: 81 }
     },
     '2021-2022': {
@@ -81,7 +81,7 @@ const SEASON_CONFIG = {
         matchRows:  { opponent: 1, date: 2, time: 3, stadium: 4, homeAway: 5, goalsFor: 56, goalsAgainst: 57, goalscorers: 59 },
         playerRows: { first: 7, last: 47 },
         playerCols: { name: colIndex('B'), position: colIndex('D'), goals: colIndex('AA'), matches: colIndex('AB') },
-        statsCell:  { played: [59, colIndex('AB')], wins: [57, colIndex('AD')], draws: [58, colIndex('AD')], losses: [59, colIndex('AD')], goalsFor: [56, colIndex('AB')], goalsAgainst: [57, colIndex('AB')] },
+        statsCell:  { played: [59, colIndex('AB')], wins: [57, colIndex('AD')], draws: [58, colIndex('AD')], losses: [59, colIndex('AD')], goalsAgainst: [57, colIndex('AB')] },
         goldenShoe: { col: colIndex('AA'), gold: 62, silver: 63, bronze: 64 }
     },
 };
@@ -278,9 +278,9 @@ async function loadSeasonData(seasonString) {
         const csvText = await fetchCsvCached(config.url);
         const rows    = parseCsv(csvText, { skipEmptyLines: false }).data;
 
-        const stats    = parseSeasonStats(rows, config);
         const players  = parseSeasonPlayers(rows, config);
         const matches  = parseSeasonMatches(rows, config, seasonString);
+        const stats    = parseSeasonStats(rows, config, matches);
         const shoeData = parseGoldenShoe(rows, config);
 
         _parsedSeasonCache.set(seasonString, { stats, players, matches, shoeData });
@@ -355,14 +355,15 @@ function cellInt(rows, rowIdx, colIdx) {
 
 /* Parsing */
 
-function parseSeasonStats(rows, config) {
+function parseSeasonStats(rows, config, matches) {
     const s = config.statsCell;
     return {
         matches:      cellInt(rows, s.played[0],      s.played[1]),
         wins:         cellInt(rows, s.wins[0],         s.wins[1]),
         draws:        cellInt(rows, s.draws[0],        s.draws[1]),
         losses:       cellInt(rows, s.losses[0],       s.losses[1]),
-        goalsFor:     cellInt(rows, s.goalsFor[0],     s.goalsFor[1]),
+        // Summed from the scores: the total in the sheet leaves out own goals by opponents
+        goalsFor:     matches.reduce((sum, m) => sum + getDynamoGoals(m), 0),
         goalsAgainst: cellInt(rows, s.goalsAgainst[0], s.goalsAgainst[1]),
     };
 }
@@ -407,11 +408,7 @@ function parseSeasonMatches(rows, config, seasonString) {
         if (!opponent || !dateRaw) continue;
 
         const isHome      = homeAway === 'thuis';
-        const dateParts   = dateRaw.split(' ');
-        const day         = dateParts[0] || '';
-        const monthEn     = (dateParts[1] || '').toLowerCase();
-        const monthDutch  = MONTH_EN_TO_NL[monthEn] || monthEn;
-        const displayDate = `${day} ${monthDutch}`;
+        const displayDate = formatDisplayDate(dateRaw);
         const title       = isHome ? `Dynamo Beirs vs ${opponent}` : `${opponent} vs Dynamo Beirs`;
 
         const gf = parseInt(gfRaw, 10);
@@ -593,10 +590,7 @@ function bindArchiveMatchClicks() {
             const matchDate = card.getAttribute('data-match-date') || 'TBD';
             const matchTime = card.getAttribute('data-match-time') || 'TBD';
 
-            const dateParts   = matchDate.split(' ');
-            const day         = dateParts[0] || '';
-            const monthEn     = (dateParts[1] || '').toLowerCase();
-            const displayDate = `${day} ${MONTH_EN_TO_NL[monthEn] || monthEn}`;
+            const displayDate = formatDisplayDate(matchDate);
 
             let goalscorers = [];
             try { goalscorers = JSON.parse(card.getAttribute('data-goalscorers') || '[]'); } catch (e) {}

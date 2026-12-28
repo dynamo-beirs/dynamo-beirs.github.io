@@ -66,9 +66,9 @@ function renderFallbackHeader() {
                     <span></span><span></span><span></span>
                 </div>
                 <div class="header-logo-container" id="header-logo-container">
-                    <a href="/index.html" aria-label="Dynamo Beirs Homepage" class="header-logo-link" id="header-logo-link">
+                    <a href="/index.html" aria-label="Dynamo Beirs Homepagina" class="header-logo-link" id="header-logo-link">
                         <div class="logo-container">
-                            <img src="/img/logos/red-outlined-logo.png" alt="Red Outlined Dynamo Beirs Logo" class="header-logo header-logo-red" id="header-logo-red">
+                            <img src="/img/logos/red-outlined-logo.png" alt="Logo van Dynamo Beirs" class="header-logo header-logo-red" id="header-logo-red">
                         </div>
                     </a>
                 </div>

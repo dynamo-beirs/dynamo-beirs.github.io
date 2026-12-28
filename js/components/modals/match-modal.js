@@ -41,10 +41,10 @@ class MatchModal extends ModalBase {
         if (!this.modal) return;
 
         const {
-            title       = 'Match Details',
-            dateTime    = { date: 'TBD', time: 'TBD', displayDate: 'TBD' },
-            season      = 'Current Season',
-            stadium     = 'Home Stadium',
+            title       = 'Wedstrijddetails',
+            dateTime    = {},
+            season      = '',
+            stadium     = 'Onbekend stadion',
             goalscorers = [],
             score       = null,
             result      = null,
@@ -95,8 +95,8 @@ class MatchModal extends ModalBase {
             const homeEl = titleEl.querySelector('.home-team');
             const awayEl = titleEl.querySelector('.away-team');
             if (homeEl && awayEl) {
-                homeEl.textContent = homeTeam || 'Home Team';
-                awayEl.textContent = awayTeam || 'Away Team';
+                homeEl.textContent = homeTeam || '';
+                awayEl.textContent = awayTeam || '';
             }
         }
 
@@ -110,8 +110,8 @@ class MatchModal extends ModalBase {
         const dateEl = this.modal.querySelector('#matchDate');
         const timeEl = this.modal.querySelector('#matchTime');
         if (dateEl && timeEl) {
-            dateEl.innerHTML = `<i class="icon-calendar-solid"></i> ${escapeHtml(dateTime.displayDate || 'TBD')}`;
-            timeEl.innerHTML = `<i class="icon-clock-solid"></i> ${escapeHtml(dateTime.time || 'TBD')}`;
+            dateEl.innerHTML = `<i class="icon-calendar-solid"></i> ${escapeHtml(dateTime.displayDate || 'Nog niet bekend')}`;
+            timeEl.innerHTML = `<i class="icon-clock-solid"></i> ${escapeHtml(dateTime.time || 'Nog niet bekend')}`;
         }
 
         const seasonEl = this.modal.querySelector('#matchSeason');

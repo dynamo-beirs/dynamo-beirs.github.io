@@ -40,8 +40,8 @@ class PlayerModal extends ModalBase {
         if (!this.modal) return;
 
         const {
-            name            = 'Player Name',
-            position        = 'Unknown',
+            name            = 'Onbekende speler',
+            position        = '',
             flagSrc         = '../img/icons/flags/belgium.svg',
             gamesThisSeason = 0,
             gamesTotal      = 0,
@@ -76,7 +76,7 @@ class PlayerModal extends ModalBase {
         const flagEl = this.modal.querySelector('#nationalityFlag');
         if (flagEl) {
             flagEl.src = flagSrc;
-            flagEl.alt = 'Nationality Flag';
+            flagEl.alt = 'Vlag';
         }
 
         const gamesThisSeasonEl = this.modal.querySelector('#gamesThisSeason');

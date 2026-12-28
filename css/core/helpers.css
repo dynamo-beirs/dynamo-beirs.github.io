@@ -84,7 +84,6 @@
 }
 
 /* Status Messages */
-.loading-message,
 .error-message,
 .empty-state-message {
     padding: 1rem;
@@ -96,7 +95,6 @@
 }
 
 .error-message.hidden,
-.loading-message.hidden,
 .empty-state-message.hidden {
     display: none;
 }
@@ -165,10 +163,6 @@ section.pb-0 { padding-bottom: 0; }
 @media (min-width: 769px) {
     .mobile-only {
         display: none !important;
-    }
-
-    .header-icon {
-        display: none;
     }
 }
 

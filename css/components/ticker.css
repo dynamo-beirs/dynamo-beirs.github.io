@@ -31,32 +31,6 @@
     animation: ticker-scroll 40s linear infinite;
 }
 
-.ticker-item {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    min-width: 120px;
-    height: 60px;
-}
-
-.ticker-item img {
-    display: block;
-    width: auto;
-    height: auto;
-    max-width: 150px;
-    max-height: 100%;
-    filter: grayscale(1);
-    opacity: 0.6;
-    transition: filter var(--dur-base) var(--ease-ui), opacity var(--dur-base) var(--ease-ui), transform var(--dur-base) var(--ease-ui);
-}
-
-.ticker-item:hover img {
-    filter: grayscale(0);
-    opacity: 1;
-    transform: scale(1.05);
-}
-
 /* Animations */
 @keyframes ticker-scroll {
     0% {
@@ -71,13 +45,9 @@
 @media (max-width: 1024px) {
     .ticker-wrapper { padding: 1rem 0; }
     .ticker-track { gap: 2.5rem; padding-left: 2.5rem; }
-    .ticker-item { min-width: 100px; height: 50px; }
-    .ticker-item img { max-width: 120px; }
 }
 
 /* Responsive: Mobile */
 @media (max-width: 480px) {
     .ticker-track { gap: 2rem; padding-left: 2rem; }
-    .ticker-item { min-width: 80px; height: 40px; }
-    .ticker-item img { max-width: 100px; }
 }

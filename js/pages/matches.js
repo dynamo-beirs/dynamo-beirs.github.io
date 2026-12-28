@@ -307,10 +307,10 @@ function bindTimelineItemClicks() {
                 }
             } catch (err) {
                 matchData = {
-                    title:       `Match ${item.dataset.match}`,
-                    dateTime:    { date: item.querySelector('small')?.textContent || 'TBD', time: 'TBD' },
+                    title:       'Wedstrijddetails',
+                    dateTime:    { date: item.querySelector('small')?.textContent },
                     season:      '',
-                    stadium:     'Onbekend Stadion',
+                    stadium:     'Onbekend stadion',
                     score:       null,
                     goalscorers: []
                 };

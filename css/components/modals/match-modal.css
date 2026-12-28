@@ -202,12 +202,6 @@
     text-align: center;
 }
 
-.goalscorer-item .fas.fa-futbol {
-    margin-right: 8px;
-    font-size: 1.1em;
-    color: black;
-}
-
 /* Match Details (Date, Time, Stadium) */
 .modal-details {
     display: flex;
@@ -279,14 +273,6 @@
     line-height: 1.4;
     color: var(--dark-gray);
     text-align: center;
-}
-
-#stadiumName .fas.fa-map-marker-alt,
-#matchDate .fas.fa-calendar,
-#matchTime .fas.fa-clock {
-    margin-right: 8px;
-    font-size: 1.1em;
-    color: var(--medium-gray);
 }
 
 /* Helpers */

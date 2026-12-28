@@ -79,21 +79,6 @@
     letter-spacing: 0.5px;
 }
 
-.match-sponsor-name {
-    max-width: var(--content-width);
-    margin: 0 auto;
-    font-weight: 500;
-    font-size: var(--text-body);
-    line-height: 1.3;
-    color: var(--dark-gray);
-    text-align: center;
-    word-wrap: break-word;
-}
-
-.match-sponsor-block:not(.visible) .match-sponsor-name {
-    display: none;
-}
-
 .match-sponsor-link {
     display: inline-block;
     border-radius: var(--radius-md);

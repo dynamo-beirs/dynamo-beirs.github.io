@@ -5,7 +5,6 @@
  *   node scripts/build.mjs            build css/bundles/*.css from scripts/css-bundles.json
  *                                     and inline the header partial into every page
  *   node scripts/build.mjs --check    exit 1 if a bundle/page is out of date (does not write)
- *   node scripts/build.mjs --sitemap  also set <lastmod> in sitemap.xml to today (Europe/Brussels)
  *
  * Each page loads ONE stylesheet (css/bundles/<page>.css) instead of 13-20 separate files.
  * The source files in css/ stay the source of truth: edit those, never the bundles.
@@ -218,17 +217,6 @@ for (const page of listPages()) {
     fs.writeFileSync(file, html);
     written++;
     console.log(`updated ${page}`);
-}
-
-if (args.has('--sitemap')) {
-    const sitemapPath = path.join(ROOT, 'sitemap.xml');
-    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Brussels' }).format(new Date());  // yyyy-mm-dd
-    const xml   = fs.readFileSync(sitemapPath, 'utf8');
-    const next  = xml.replace(/<lastmod>.*?<\/lastmod>/g, `<lastmod>${today}</lastmod>`);
-    if (next !== xml) {
-        fs.writeFileSync(sitemapPath, next);
-        console.log(`sitemap.xml lastmod -> ${today}`);
-    }
 }
 
 if (args.has('--check')) {

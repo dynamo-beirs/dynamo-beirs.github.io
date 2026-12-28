@@ -326,12 +326,6 @@ body.player-alltime .player-rank {
     font-size: var(--text-body);
 }
 
-.record-season {
-    margin-left: var(--grid-gap);
-    font-size: var(--text-sm);
-    color: var(--medium-gray);
-}
-
 .record-item small {
     margin-left: 5px;
     font-size: 0.8em;

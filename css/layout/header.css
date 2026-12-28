@@ -40,13 +40,6 @@ body {
     transform: translateX(-50%) translateY(-150%);
 }
 
-.header.scrolled {
-    background: rgba(255, 255, 255, 0.98);
-    backdrop-filter: blur(30px);
-    box-shadow: var(--shadow-hover);
-    transform: translateX(-50%) scale(0.95);
-}
-
 /* Navigation Container */
 .nav-container {
     display: flex;

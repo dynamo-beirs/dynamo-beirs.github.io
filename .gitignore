@@ -1,0 +1,12 @@
+# Computer
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/workspace.xml
+.idea/shelf/
+.vscode/
+
+# Tools
+node_modules/
+*.log

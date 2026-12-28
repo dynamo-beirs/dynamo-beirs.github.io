@@ -101,9 +101,9 @@ export function appendTableToggle(tableContainer, tableId, totalItems, limit, re
 export function bindSortableHeaders(tableSelector, dropdownSelector, renderFn) {
     const keyMap = { 3: 'goals', 4: 'matches', 5: 'avg-goals' };
     const lblMap = {
-        'goals':     'Totaal Doelpunten',
-        'matches':   'Gespeelde Wedstrijden',
-        'avg-goals': 'Gemiddelde Doelpunten per Wedstrijd'
+        'goals':     'Totaal doelpunten',
+        'matches':   'Gespeelde wedstrijden',
+        'avg-goals': 'Gemiddelde doelpunten per wedstrijd'
     };
 
     document.querySelectorAll(`${tableSelector} .table-header .table-cell`).forEach((cell, index) => {

@@ -57,24 +57,27 @@
     <link rel="preload" href="/dynamo/fonts/poppins/poppins-latin-700.woff2" as="font" type="font/woff2" crossorigin>
 
     <!-- Preload JS modules (import chain of this page) -->
-    <link rel="modulepreload" href="/dynamo/js/core/animations.js">
-    <link rel="modulepreload" href="/dynamo/js/services/data-service.js">
-    <link rel="modulepreload" href="/dynamo/js/services/fetch-csv.js">
-    <link rel="modulepreload" href="/dynamo/js/core/helpers.js">
-    <link rel="modulepreload" href="/dynamo/js/components/loader.js">
-    <link rel="modulepreload" href="/dynamo/js/components/match-card.js">
-    <link rel="modulepreload" href="/dynamo/js/components/dropdown.js">
-    <link rel="modulepreload" href="/dynamo/js/components/modals/modal-base.js">
+    <!-- build:importmap -->
+    <script type="importmap">{"imports":{"/dynamo/js/components/countdown.js":"/dynamo/js/components/countdown.js?v=b24a4b68","/dynamo/js/components/dropdown.js":"/dynamo/js/components/dropdown.js?v=df246f99","/dynamo/js/components/form-strip.js":"/dynamo/js/components/form-strip.js?v=69b2bf93","/dynamo/js/components/line-graph.js":"/dynamo/js/components/line-graph.js?v=36b192b9","/dynamo/js/components/loader.js":"/dynamo/js/components/loader.js?v=9f1e876a","/dynamo/js/components/match-card.js":"/dynamo/js/components/match-card.js?v=0faae6f2","/dynamo/js/components/modals/match-modal.js":"/dynamo/js/components/modals/match-modal.js?v=d81cdd03","/dynamo/js/components/modals/modal-base.js":"/dynamo/js/components/modals/modal-base.js?v=8fdec98d","/dynamo/js/components/modals/player-modal.js":"/dynamo/js/components/modals/player-modal.js?v=6cd1610a","/dynamo/js/components/modals/stat-modal.js":"/dynamo/js/components/modals/stat-modal.js?v=7dad85f2","/dynamo/js/components/player-table.js":"/dynamo/js/components/player-table.js?v=ce5c14d2","/dynamo/js/core/animations.js":"/dynamo/js/core/animations.js?v=14ad77e6","/dynamo/js/core/helpers.js":"/dynamo/js/core/helpers.js?v=b020062c","/dynamo/js/layout/footer.js":"/dynamo/js/layout/footer.js?v=216b0ea0","/dynamo/js/layout/header.js":"/dynamo/js/layout/header.js?v=7a0276ab","/dynamo/js/pages/404.js":"/dynamo/js/pages/404.js?v=cffe608d","/dynamo/js/pages/archive.js":"/dynamo/js/pages/archive.js?v=c67d14d9","/dynamo/js/pages/home.js":"/dynamo/js/pages/home.js?v=0610ab9d","/dynamo/js/pages/matches.js":"/dynamo/js/pages/matches.js?v=18f6ef9a","/dynamo/js/pages/players.js":"/dynamo/js/pages/players.js?v=0e1e3f62","/dynamo/js/pages/search.js":"/dynamo/js/pages/search.js?v=46b7a9ad","/dynamo/js/pages/statistics.js":"/dynamo/js/pages/statistics.js?v=15fcf595","/dynamo/js/services/data-service.js":"/dynamo/js/services/data-service.js?v=f6c1d1c9","/dynamo/js/services/fetch-csv.js":"/dynamo/js/services/fetch-csv.js?v=596ecc8f"}}</script>
+    <!-- /build:importmap -->
+    <link rel="modulepreload" href="/dynamo/js/core/animations.js?v=14ad77e6">
+    <link rel="modulepreload" href="/dynamo/js/services/data-service.js?v=f6c1d1c9">
+    <link rel="modulepreload" href="/dynamo/js/services/fetch-csv.js?v=596ecc8f">
+    <link rel="modulepreload" href="/dynamo/js/core/helpers.js?v=b020062c">
+    <link rel="modulepreload" href="/dynamo/js/components/loader.js?v=9f1e876a">
+    <link rel="modulepreload" href="/dynamo/js/components/match-card.js?v=0faae6f2">
+    <link rel="modulepreload" href="/dynamo/js/components/dropdown.js?v=df246f99">
+    <link rel="modulepreload" href="/dynamo/js/components/modals/modal-base.js?v=8fdec98d">
 
     <!-- Styles: one bundle per page (sources: scripts/css-bundles.json, build: node scripts/build.mjs) -->
-    <link rel="stylesheet" href="/dynamo/css/bundles/search.css">
+    <link rel="stylesheet" href="/dynamo/css/bundles/search.css?v=42fb2246">
 
     <!-- Scripts -->
     <script src="/dynamo/js/vendor/papaparse.min.js" defer></script>
-    <script type="module" src="/dynamo/js/pages/search.js"></script>
-    <script type="module" src="/dynamo/js/layout/header.js"></script>
-    <script type="module" src="/dynamo/js/layout/footer.js"></script>
-    <script type="module" src="/dynamo/js/components/modals/match-modal.js"></script>
+    <script type="module" src="/dynamo/js/pages/search.js?v=46b7a9ad"></script>
+    <script type="module" src="/dynamo/js/layout/header.js?v=7a0276ab"></script>
+    <script type="module" src="/dynamo/js/layout/footer.js?v=216b0ea0"></script>
+    <script type="module" src="/dynamo/js/components/modals/match-modal.js?v=d81cdd03"></script>
 
     <title>Wedstrijdzoeker - Dynamo Beirs</title>
 </head>

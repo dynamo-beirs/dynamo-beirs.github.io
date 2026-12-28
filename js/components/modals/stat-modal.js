@@ -16,7 +16,7 @@ class StatModal extends ModalBase {
         if (!placeholder) return;
 
         try {
-            const response = await fetch('/dynamo/html/components/modals/stat-modal.html');
+            const response = await fetch('/html/components/modals/stat-modal.html');
             placeholder.innerHTML = await response.text();
 
             this.modal = document.getElementById('statModal');

@@ -19,7 +19,7 @@ class PlayerModal extends ModalBase {
     async _load() {
 
         try {
-            const response  = await fetch('/dynamo/html/components/modals/player-modal.html');
+            const response  = await fetch('/html/components/modals/player-modal.html');
             const modalHTML = await response.text();
 
             const placeholder = document.getElementById('player-modal-placeholder');

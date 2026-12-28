@@ -1,7 +1,7 @@
 @font-face {
     font-family: 'icomoon';
-    src:  url('/dynamo/fonts/fontawesome.eot?ze5vsy#iefix') format('embedded-opentype'),
-    url('/dynamo/fonts/fontawesome.woff?ze5vsy') format('woff');
+    src:  url('/fonts/fontawesome.eot?ze5vsy#iefix') format('embedded-opentype'),
+    url('/fonts/fontawesome.woff?ze5vsy') format('woff');
     font-weight: normal;
     font-style: normal;
     font-display: swap;

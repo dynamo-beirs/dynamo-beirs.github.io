@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
 /* Footer Loading */
 
 async function initFooter() {
-    const footerPath = '/dynamo/html/layout/footer.html';
+    const footerPath = '/html/layout/footer.html';
 
     try {
         const response = await fetch(footerPath);
@@ -43,9 +43,9 @@ async function initFooter() {
 }
 
 function renderFallbackFooter() {
-    const logoGreyPath = '/dynamo/img/logos/gray-outlined-logo.png';
-    const logoRedPath  = '/dynamo/img/logos/red-outlined-logo.png';
-    const homePath     = '/dynamo/index.html';
+    const logoGreyPath = '/img/logos/gray-outlined-logo.png';
+    const logoRedPath  = '/img/logos/red-outlined-logo.png';
+    const homePath     = '/index.html';
     const currentYear  = new Date().getFullYear();
 
     const fallbackFooter = `

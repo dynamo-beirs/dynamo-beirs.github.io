@@ -122,7 +122,7 @@ globalThis.window ??= {};   // data-service.js reads window.gsap at import time;
 const { SHEET_URLS } = await import(pathToFileURL(path.join(ROOT, 'js', 'services', 'data-service.js')).href);
 const CACHE_PREFIX = 'dynamo:csv:v1:';      // = fetch-csv.js
 const MAX_STALE_MS = 24 * 60 * 60 * 1000;   // = fetch-csv.js
-const SITE_BASE    = '/dynamo/';            // the site is served under this path (GitHub Pages project site)
+const SITE_BASE    = '/';            // the site is served under this path (GitHub Pages user site: root)
 const sheetGid     = url => new URL(url).searchParams.get('gid');   // = scripts/snapshot.mjs
 
 function earlyCsvBlock(page) {
@@ -169,7 +169,7 @@ const versioned = rel => `${SITE_BASE}${rel}?v=${hashOf(rel)}`;
 function applyVersions(html, page) {
     html = html.replace(/[ \t]*<!-- build:importmap -->[\s\S]*?<!-- \/build:importmap -->\n?/, '');
     // Module entry points, modulepreloads and the CSS bundle (the import map does not cover these).
-    html = html.replace(/((?:src|href)=")\/dynamo\/((?:js|css\/bundles)\/[^"?]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")/g,
+    html = html.replace(/((?:src|href)=")\/((?:js|css\/bundles)\/[^"?]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")/g,
         (m, before, rel, after) => rel.startsWith('js/vendor/') ? m : `${before}${versioned(rel)}${after}`);
 
     // The import map must come before the first module script or modulepreload.

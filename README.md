@@ -4,7 +4,7 @@ Welcome to the official website of **Dynamo Beirs**, a Belgian football club bas
 
 ## Live Website
 
-[https://dynamo-beirs.github.io/dynamo](https://dynamo-beirs.github.io/dynamo)
+[https://dynamo-beirs.github.io/](https://dynamo-beirs.github.io/)
 
 ---
 
@@ -181,4 +181,4 @@ The site includes a `site.webmanifest` and a full favicon set, enabling basic PW
 
 ---
 
-*© 2026 [Dynamo Beirs](https://github.com/dynamo-beirs/dynamo) – All rights reserved.*
+*© 2026 [Dynamo Beirs](https://github.com/dynamo-beirs/dynamo-beirs.github.io) – All rights reserved.*

@@ -56,14 +56,27 @@ export function resultToIcon(cls) {
 
 /* Date Parsing */
 
+// Only the first three letters count: the sheets contain "Jun" as well as "June".
+const monthKey = month => (month || '').slice(0, 3).toLowerCase();
+
+/** Month number (0-11) of an English or Dutch month name; undefined if unknown. */
+export function monthIndex(month) {
+    return MONTH_INDEX_MAP[monthKey(month)];
+}
+
+/** "07 Apr 2027" -> "7 apr" */
+export function formatDisplayDate(dateStr) {
+    const [day = '', month = ''] = dateStr.split(' ');
+    return `${parseInt(day, 10) || day} ${MONTH_EN_TO_NL[monthKey(month)] || month.toLowerCase()}`;
+}
+
 export function parseDate(dateStr) {
     if (!dateStr) return new Date(0);
     const [day, month, year] = dateStr.split(' ');
-    const monthKey = (month || '').toLowerCase();
 
     return new Date(
         parseInt(year) || 2000,
-        MONTH_INDEX_MAP[monthKey] ?? 0,
+        monthIndex(month) ?? 0,
         parseInt(day) || 1
     );
 }

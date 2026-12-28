@@ -183,7 +183,7 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
     position: absolute;
     inset: 0;
     border-radius: var(--radius-lg);
-    background-image: url('/dynamo/img/icons/birthday/confetti.png');
+    background-image: url('/img/icons/birthday/confetti.png');
     background-repeat: repeat;
     background-size: 60px 60px;
     opacity: 0.1;
@@ -197,7 +197,7 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
     top: -8px;
     width: 70px;
     height: 70px;
-    background: url('/dynamo/img/icons/birthday/garland.png') no-repeat center / contain;
+    background: url('/img/icons/birthday/garland.png') no-repeat center / contain;
     opacity: 0.5;
     pointer-events: none;
     z-index: 2;
@@ -213,7 +213,7 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
     left: 50%;
     width: 30px;
     height: 30px;
-    background: url('/dynamo/img/icons/birthday/crown.png') no-repeat center / contain;
+    background: url('/img/icons/birthday/crown.png') no-repeat center / contain;
     transform: translateX(-50%);
     pointer-events: none;
     z-index: 3;

@@ -166,7 +166,7 @@ function renderUpcomingMatches(upcomingMatches) {
         renderUpcomingMatches(upcomingMatches);
         bindMatchCardClicks('#upcoming-matches-grid .match-card');
         animateMatchCards('#upcoming-matches-grid .match-card', 'section');
-    }, 'wedstrijden', 'var(--dusty-blue-text)');
+    }, 'wedstrijden', 'var(--dusty-blue)');
 }
 
 function renderRecentMatches(pastMatches) {
@@ -199,7 +199,7 @@ function renderRecentMatches(pastMatches) {
         renderRecentMatches(pastMatches);
         bindMatchCardClicks('#recent-matches-grid .match-card');
         animateMatchCards('#recent-matches-grid .match-card', 'section');
-    }, 'wedstrijden', 'var(--dark-yellow-text)');
+    }, 'wedstrijden', 'var(--dark-yellow)');
 }
 
 function renderSeasonTimeline(matches) {

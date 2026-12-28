@@ -176,7 +176,7 @@ body.player-alltime {
     align-items: center;
     font-weight: 700;
     font-size: var(--text-h3);
-    color: var(--muted-text);
+    color: var(--light-gray);
     text-transform: uppercase;
     line-height: 1;
     user-select: none;
@@ -188,9 +188,9 @@ body.player-alltime {
 .toggle-label:last-child { justify-self: start; }
 
 #label-team.active { color: var(--team-color); }
-#label-player.active { color: var(--dark-green-text); }
+#label-player.active { color: var(--player-color); }
 #label-season.active { color: var(--season-color); }
-#label-alltime.active { color: var(--dark-yellow-text); }
+#label-alltime.active { color: var(--alltime-color); }
 
 /* Team Season Stats */
 .stats-section .stats-grid {

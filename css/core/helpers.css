@@ -33,7 +33,7 @@
 }
 
 .btn-toggle-table {
-    --toggle-color: var(--dark-green-text);
+    --toggle-color: var(--dark-green);
     display: flex;
     align-items: center;
     gap: 0.5rem;

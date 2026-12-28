@@ -5,16 +5,24 @@ name: Snapshot (copy of the Google Sheets in data/)
 # such as past seasons, never produce a commit). The site serves this copy on a first visit
 # and checks Google behind it (js/services/fetch-csv.js).
 #
-# First run: Actions > Snapshot > Run workflow (the schedule only starts once this file is on master).
-# GitHub may delay scheduled runs by a few minutes and pauses them after 60 days without repo activity.
+# Also runs after every Build and by hand (Actions > Snapshot > Run workflow): GitHub does
+# not guarantee scheduled runs. They can be late or skipped, most of all around :00, :15, :30 and :45,
+# and they are paused after 60 days without repo activity.
+#
+# Then the sheets are checked for mistakes (scripts/check-sheets.mjs). That only warns, in the summary
+# of the run and in the issue "Controle van de sheets"; it never stops anything.
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
+  workflow_run:   # not on push: Build and this one would then wait for each other and one could be dropped
+    workflows: ['Build (CSS bundles, inlined header, sitemap)']
+    types: [ completed ]
   workflow_dispatch:
 
 permissions:
   contents: write   # commit data/ to master
-  pages: write      # ask Pages for a new build (see last step)
+  pages: write      # ask Pages for a new build
+  issues: write     # keep the issue with the findings in the sheets
 
 concurrency:
   group: master-writes
@@ -60,3 +68,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
+
+      - name: Check the sheets for mistakes
+        id: check
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/check-sheets.mjs --report "$RUNNER_TEMP/findings.json" | tee "$RUNNER_TEMP/findings.txt"
+          { echo '```'; cat "$RUNNER_TEMP/findings.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Only when nothing changed since the previous run: someone may be filling in a match right now
+      - name: Update the issue with the findings
+        if: steps.check.outcome == 'success' && steps.commit.outputs.pushed == 'false'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/sheet-issue.mjs "$RUNNER_TEMP/findings.json"

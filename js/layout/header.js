@@ -144,6 +144,11 @@ function initScrollProgress() {
 
     let cachedMaxScroll = 0;
 
+    function setProgress(fraction) {
+        progressBar.style.transform = `scaleX(${fraction})`;
+        progressBar.parentElement.style.setProperty('--scroll-progress', fraction);
+    }
+
     function calcScrollMax() {
         const docHeight = Math.max(
             document.body.scrollHeight, document.body.offsetHeight,
@@ -155,12 +160,12 @@ function initScrollProgress() {
 
     function updateProgress() {
         if (cachedMaxScroll <= 0) {
-            progressBar.style.width = '0%';
+            setProgress(0);
             return;
         }
         const scrollTop = window.scrollY;
         const pct       = Math.min(100, Math.max(0, (scrollTop / cachedMaxScroll) * 100));
-        progressBar.style.transform = `scaleX(${pct / 100})`;
+        setProgress(pct / 100);
     }
 
     let ticking = false;

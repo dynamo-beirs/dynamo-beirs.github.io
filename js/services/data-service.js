@@ -7,7 +7,7 @@
 
 /* Imports */
 
-import { fetchCsvCached } from './fetch-csv.js';
+import { fetchCsvCached, fetchCsvLive } from './fetch-csv.js';
 import { formatDisplayDate, monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP } from '../core/helpers.js';
 
 /* Exports */
@@ -237,9 +237,6 @@ export async function fetchSeasonPlayers(detailed = false) {
     const rows    = parseCsvRows(csvText);
     const players = [];
 
-    const today    = new Date();
-    const todayStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}`;
-
     for (let i = 4; i < Math.min(rows.length, 50); i++) {
         const row  = rows[i];
         if (row.length < 31) continue;
@@ -267,7 +264,6 @@ export async function fetchSeasonPlayers(detailed = false) {
             playerObj.gamesTotal      = parseInt(row[40], 10) || 0;
             playerObj.goalsThisSeason = goals;
             playerObj.goalsTotal      = parseInt(row[39], 10) || 0;
-            playerObj.isBirthday      = row[36]?.trim() === todayStr;
         }
 
         players.push(playerObj);
@@ -285,6 +281,21 @@ export async function fetchSeasonPlayers(detailed = false) {
     }
 
     return players.sort((a, b) => b.goals - a.goals);
+}
+
+/**
+ * Names of the players whose birthday is today. Read from Google itself: the snapshot has no
+ * birthdays. The sheet only needs to show today's birthdays (dd/mm); an old cached copy is
+ * harmless, because yesterday's date does not match today.
+ */
+export async function fetchBirthdayNames() {
+    const rows  = parseCsvRows(await fetchCsvLive(SHEET_URLS.currentSeason));
+    const today = new Date();
+    const isToday = cell => {
+        const [day, month] = (cell || '').split('/').map(Number);
+        return day === today.getDate() && month === today.getMonth() + 1;
+    };
+    return new Set(rows.filter(row => row[1] && isToday(row[36])).map(row => row[1]));
 }
 
 export async function fetchAllTimePlayers() {

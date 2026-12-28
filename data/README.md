@@ -2,6 +2,7 @@
 
 Generated copy of the published Google Sheets (`scripts/snapshot.mjs`, run every 15 minutes by
 `.github/workflows/snapshot.yml`). Do not edit by hand: the next run overwrites it.
+Birthdays are left out on purpose.
 
 | Sheet | File |
 |---|---|

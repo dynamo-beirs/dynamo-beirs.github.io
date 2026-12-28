@@ -141,6 +141,7 @@ dynamo/
 │   │
 │   ├── services/
 │   │   ├── data-service.js         # CSV fetching, parsing & data transformation
+│   │   ├── seasons.js              # List of seasons: the only place to edit for a new season
 │   │   └── fetch-csv.js            # Multi-tier cached CSV fetcher (memory → sessionStorage → network)
 │   │
 │   └── vendor/
@@ -172,6 +173,8 @@ dynamo/
 ## Data
 
 All statistics and match data are sourced live from a **Google Sheets** spreadsheet published as CSV. The `data-service.js` module fetches, parses, and transforms each sheet. A multi-tier caching strategy (in-memory → `sessionStorage` → network) minimises redundant requests within a browsing session.
+
+Starting a new season: add one line to `js/services/seasons.js`. Step-by-step guide (Dutch): [docs/nieuw-seizoen.md](docs/nieuw-seizoen.md).
 
 ---
 

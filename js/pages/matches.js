@@ -309,7 +309,7 @@ function bindTimelineItemClicks() {
                 matchData = {
                     title:       `Match ${item.dataset.match}`,
                     dateTime:    { date: item.querySelector('small')?.textContent || 'TBD', time: 'TBD' },
-                    season:      "'25-'26",
+                    season:      '',
                     stadium:     'Onbekend Stadion',
                     score:       null,
                     goalscorers: []

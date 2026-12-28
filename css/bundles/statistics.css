@@ -506,6 +506,18 @@ input, button, textarea, select {
     transition: var(--t-reveal);
 }
 
+/* First-screen headings: the same reveal, but started by CSS so they don't
+   stay invisible until the JavaScript has loaded (this was the slow LCP). */
+@keyframes revealIn {
+    from { opacity: 0; transform: translateY(var(--reveal-lift)); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.page-hero h1,
+.section-title.reveal-now {
+    animation: revealIn var(--dur-slow) var(--ease-out) both;
+}
+
 .animate-in {
     opacity: 1 !important;
     transform: translateY(0) !important;

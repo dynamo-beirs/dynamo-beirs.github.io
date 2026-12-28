@@ -46,7 +46,7 @@ jobs:
             echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          files=$(git diff --cached --name-only | sed 's#^data/gid-##; s#\.csv$##' | tr '\n' ' ')
+          files=$(git diff --cached --name-only -- 'data/*.csv' | sed 's#^data/gid-##; s#\.csv$##' | tr '\n' ' ')
           git commit -m "Data: update snapshot (gid ${files% })"
           git pull --rebase origin master
           git push origin HEAD:master

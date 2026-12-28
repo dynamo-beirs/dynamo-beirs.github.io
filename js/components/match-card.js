@@ -5,7 +5,7 @@
  * and binding click handlers to open the match modal.
  */
 
-import { resultToClass, resultToIcon } from '../core/helpers.js';
+import { escapeHtml, resultToClass, resultToIcon } from '../core/helpers.js';
 
 /* Card HTML Builder */
 
@@ -25,17 +25,17 @@ export function buildResultCard(match, { extraClass = '', showSeason = false } =
         </div>
         <div class="match-body">
             <div class="match-teams">
-                <div class="home-team">${homeTeam}</div>
+                <div class="home-team">${escapeHtml(homeTeam)}</div>
                 <div class="vs-divider">vs</div>
-                <div class="away-team">${awayTeam}</div>
+                <div class="away-team">${escapeHtml(awayTeam)}</div>
             </div>
-            <div class="match-score">${match.score}</div>
+            <div class="match-score">${escapeHtml(match.score)}</div>
             <div class="match-details">
                 <span class="match-date">
-                    <i class="icon-calendar-solid"></i> ${match.dateTime.displayDate}
+                    <i class="icon-calendar-solid"></i> ${escapeHtml(match.dateTime.displayDate)}
                 </span>
                 ${showSeason && match.season
-        ? `<span class="match-season"><i class="icon-trophy-solid"></i> ${match.season}</span>`
+        ? `<span class="match-season"><i class="icon-trophy-solid"></i> ${escapeHtml(match.season)}</span>`
         : ''}
             </div>
         </div>

@@ -5,6 +5,8 @@
  * interactions, draggable dots, custom HTML tooltips, and staggered entrance animations.
  */
 
+import { escapeHtml } from '../core/helpers.js';
+
 export class LineGraph {
 
     constructor(containerSelector, options) {
@@ -148,7 +150,7 @@ export class LineGraph {
                 let dots = '';
                 dataset.mappedPoints.forEach((p, i) => {
                     if (firstDataset) {
-                        xLabels += `<text x="${p.x}" y="${this.options.yBase + 30}">${p.label}</text>`;
+                        xLabels += `<text x="${p.x}" y="${this.options.yBase + 30}">${escapeHtml(p.label)}</text>`;
                     }
                     if (this.options.hideLineAndDots) {
                         dots += `<rect class="static-dot static-dot-${key}" data-index="${i}" x="${p.x - 25}" y="${p.y}" width="50" height="${this.options.yBase - p.y}" fill="transparent" style="cursor:pointer;"/>`;
@@ -240,7 +242,7 @@ export class LineGraph {
 
             let dots = '';
             this.points.forEach((p, i) => {
-                xLabels += `<text x="${p.x}" y="${this.options.yBase + 30}">${p.label}</text>`;
+                xLabels += `<text x="${p.x}" y="${this.options.yBase + 30}">${escapeHtml(p.label)}</text>`;
                 if (this.options.hideLineAndDots) {
                     dots += `<rect class="static-dot" data-index="${i}" x="${p.x - 25}" y="${p.y}" width="50" height="${this.options.yBase - p.y}" fill="transparent" style="cursor:pointer;"/>`;
                 } else {

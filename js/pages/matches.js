@@ -12,7 +12,7 @@ import { initCountdown, setCountdownData } from '../components/countdown.js';
 import { renderForm } from '../components/form-strip.js';
 import { fetchCurrentSeasonMatches, fetchAllMatches } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
-import { resultToClass, resultToIcon } from '../core/helpers.js';
+import { escapeHtml, resultToClass, resultToIcon } from '../core/helpers.js';
 import { buildResultCard, animateMatchCards, bindMatchCardClicks } from '../components/match-card.js';
 import { sliceForTable, appendTableToggle } from '../components/player-table.js';
 
@@ -149,13 +149,13 @@ function renderUpcomingMatches(upcomingMatches) {
             <span class="result-icon"><i class="icon-hourglass-half-solid"></i></span>
             <div class="match-body">
                 <div class="match-teams">
-                    <div class="home-team">${homeTeam}</div>
+                    <div class="home-team">${escapeHtml(homeTeam)}</div>
                     <div class="vs-divider">vs</div>
-                    <div class="away-team">${awayTeam}</div>
+                    <div class="away-team">${escapeHtml(awayTeam)}</div>
                 </div>
-                <div class="match-score">${match.dateTime.displayDate} — ${match.dateTime.time}</div>
+                <div class="match-score">${escapeHtml(match.dateTime.displayDate)} — ${escapeHtml(match.dateTime.time)}</div>
                 <div class="match-details">
-                    <div class="match-venue"><i class="icon-location-dot-solid"></i> ${match.stadium}</div>
+                    <div class="match-venue"><i class="icon-location-dot-solid"></i> ${escapeHtml(match.stadium)}</div>
                 </div>
             </div>
         `;
@@ -216,7 +216,7 @@ function renderSeasonTimeline(matches) {
         item.setAttribute('data-match-data', JSON.stringify(match));
         item.innerHTML = `
             <span class="result-icon"><i class="${icon}"></i></span>
-            <small>${match.dateTime.displayDate}</small>
+            <small>${escapeHtml(match.dateTime.displayDate)}</small>
         `;
         timeline.appendChild(item);
     });
@@ -243,8 +243,8 @@ function renderSponsorsTicker(allMatches) {
     }
 
     const sponsorHTML = sponsor => `
-        <a href="${sponsor.url}" target="_blank" rel="noopener" class="sponsor-item" title="${sponsor.name}">
-            <img src="${sponsor.logo}" alt="${sponsor.name}" class="sponsor-logo" loading="lazy">
+        <a href="${escapeHtml(sponsor.url)}" target="_blank" rel="noopener" class="sponsor-item" title="${escapeHtml(sponsor.name)}">
+            <img src="${escapeHtml(sponsor.logo)}" alt="${escapeHtml(sponsor.name)}" class="sponsor-logo" loading="lazy">
         </a>
     `;
 

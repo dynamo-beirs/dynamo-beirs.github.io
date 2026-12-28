@@ -9,7 +9,7 @@
 /* Imports */
 
 import { animateOnScroll } from '../core/animations.js';
-import { debounce, getOpponent, formatName, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
+import { debounce, escapeHtml, getOpponent, formatName, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
 import { PLAYER_TABLE_HEADER_HTML, sliceForTable, buildPlayerRow, appendTableToggle, bindSortableHeaders } from '../components/player-table.js';
 import { fetchTeamSeasonStats, fetchTeamAllTimeStats, fetchSeasonRecords, fetchSeasonPlayers, fetchAllTimePlayers, fetchCurrentSeasonMatches, fetchAllMatches } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
@@ -208,7 +208,7 @@ function renderAllTimeStats() {
         const el = document.getElementById(id);
         if (el) el.innerHTML = val;
     };
-    const recHTML = (rec) => `${rec.value} <small>(${rec.season})</small>`;
+    const recHTML = (rec) => `${rec.value} <small>(${escapeHtml(rec.season)})</small>`;
 
     setText('team-alltime-matches-played', teamAllTimeStats.matchesPlayed     || 0);
     setText('team-alltime-wins',           teamAllTimeStats.wins              || 0);
@@ -220,7 +220,7 @@ function renderAllTimeStats() {
     setHTML('alltime-most-wins',           recHTML(seasonRecords.mostWins));
     setHTML('alltime-most-goals',          recHTML(seasonRecords.mostGoals));
     setHTML('alltime-best-goal-difference',
-        `${seasonRecords.bestGoalDifference.value >= 0 ? '+' : ''}${seasonRecords.bestGoalDifference.value} <small>(${seasonRecords.bestGoalDifference.season})</small>`
+        `${seasonRecords.bestGoalDifference.value >= 0 ? '+' : ''}${seasonRecords.bestGoalDifference.value} <small>(${escapeHtml(seasonRecords.bestGoalDifference.season)})</small>`
     );
     setHTML('alltime-most-clean-sheets',   recHTML(seasonRecords.mostCleanSheets));
 

@@ -5,7 +5,7 @@
  * for player and top-scorer tables used in statistics and archive pages.
  */
 
-import { POSITION_ICON_MAP, POSITION_LABEL_MAP } from '../core/helpers.js';
+import { escapeHtml, POSITION_ICON_MAP, POSITION_LABEL_MAP } from '../core/helpers.js';
 
 /* Table Header */
 
@@ -124,7 +124,7 @@ export function buildPlayerRow(player, index, rowClass, prefix = 'player') {
             ${POSITION_ICON_MAP[player.position] || ''}
             <span class="tooltip">${POSITION_LABEL_MAP[player.position] || ''}</span>
         </div>
-        <div class="table-cell ${prefix}-name">${player.name}</div>
+        <div class="table-cell ${prefix}-name">${escapeHtml(player.name)}</div>
         <div class="table-cell ${prefix}-goals">${player.goals}</div>
         <div class="table-cell ${prefix}-matches">${player.matches}</div>
         <div class="table-cell ${prefix}-avg-goals">${avg}</div>

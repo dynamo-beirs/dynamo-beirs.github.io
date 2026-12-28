@@ -119,6 +119,24 @@ export function calcLossMargin(item) {
     return us < opp ? opp - us : us === opp ? -0.5 : -1000 - (us - opp);
 }
 
+/* Safe output: everything from the sheets that goes into HTML passes through one of these */
+
+const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/** Text for use in an HTML template, also inside a quoted attribute. */
+export function escapeHtml(text) {
+    return String(text ?? '').replace(/[&<>"']/g, c => HTML_ENTITIES[c]);
+}
+
+/** The URL if it is an ordinary web address or a path on this site, otherwise null (javascript: ...). */
+export function safeUrl(url) {
+    try {
+        return ['https:', 'http:'].includes(new URL(url, document.baseURI).protocol) ? url : null;
+    } catch (e) {
+        return null;
+    }
+}
+
 /* General Utilities */
 
 export function debounce(fn, wait) {

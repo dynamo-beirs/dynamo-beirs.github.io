@@ -12,7 +12,7 @@ import { LineGraph } from '../components/line-graph.js';
 import { SHEET_URLS, parseCsv } from '../services/data-service.js';
 import { fetchCsvCached } from '../services/fetch-csv.js';
 import { FootballLoader } from '../components/loader.js';
-import { POSITION_CODE_MAP, formatDisplayDate, parseGoalscorers, parseDate, resultToClass, resultToIcon, calcWinMargin, calcLossMargin, getOpponent, formatName, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
+import { POSITION_CODE_MAP, escapeHtml, formatDisplayDate, parseGoalscorers, parseDate, resultToClass, resultToIcon, calcWinMargin, calcLossMargin, getOpponent, formatName, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
 import { PLAYER_TABLE_HEADER_HTML, sliceForTable, resetTableState, buildPlayerRow, appendTableToggle, bindSortableHeaders } from '../components/player-table.js';
 import { initDropdown, bindDropdownClose } from '../components/dropdown.js';
 import { animateMatchCards } from '../components/match-card.js';
@@ -537,13 +537,13 @@ function renderSeasonMatches(matches) {
             <div class="result-icon ${cls}"><span><i class="${icon}"></i></span></div>
             <div class="match-body">
                 <div class="match-teams">
-                    <div class="home-team">${homeTeam}</div>
+                    <div class="home-team">${escapeHtml(homeTeam)}</div>
                     <div class="vs-divider">vs</div>
-                    <div class="away-team">${awayTeam}</div>
+                    <div class="away-team">${escapeHtml(awayTeam)}</div>
                 </div>
-                <div class="match-score">${match.score}</div>
+                <div class="match-score">${escapeHtml(match.score)}</div>
                 <div class="match-details">
-                    <span class="match-date"><i class="icon-calendar-solid"></i> ${match.displayDate}</span>
+                    <span class="match-date"><i class="icon-calendar-solid"></i> ${escapeHtml(match.displayDate)}</span>
                 </div>
             </div>
         `;

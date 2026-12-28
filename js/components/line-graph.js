@@ -324,6 +324,7 @@ export class LineGraph {
         gsap.registerPlugin(Draggable, MotionPathPlugin);
 
         this.introTimelines = [];
+        this.cleanups = [];   // everything that destroy() must stop
 
         // Resize observer to keep HTML overlays in sync with SVG scaling
         const graphContainer = this.container.querySelector('.comparison-graph-container');
@@ -336,6 +337,7 @@ export class LineGraph {
                 }
             });
             ro.observe(graphContainer);
+            this.cleanups.push(() => ro.disconnect());
         }
 
         const hLines = this.container.querySelectorAll('.horizontalLine');
@@ -536,8 +538,11 @@ export class LineGraph {
                 gsap.to(els.nullDot, { duration: 0.4, x: nearest.x, onUpdate: () => updateTimeline() });
             };
 
+            let restX = null, restY = null;   // where the line was left when nothing moves
+
             const connectLine = () => {
                 if (isPressed || activeDotIndex !== -1) {
+                    restX = null;
                     gsap.set(els.connector, {
                         attr: {
                             x1: gsap.getProperty(els.box, 'x') + (els.overlayEl.style.display === 'block' ? 45 : 40),
@@ -549,11 +554,13 @@ export class LineGraph {
                 } else {
                     const dx = gsap.getProperty(els.graphDot, 'x');
                     const dy = gsap.getProperty(els.graphDot, 'y');
+                    if (dx === restX && dy === restY) return;
+                    [restX, restY] = [dx, dy];
                     gsap.to(els.connector, { duration: 0.1, attr: { x1: dx, x2: dx, y1: dy, y2: dy } });
                 }
             };
 
-            Draggable.create(els.nullDot, {
+            const [draggable] = Draggable.create(els.nullDot, {
                 type: 'x', trigger: els.dragger,
                 bounds: { minX: this.options.xStart, maxX: this.options.xEnd },
                 onPress:     () => graphPress(),
@@ -576,6 +583,12 @@ export class LineGraph {
             });
 
             gsap.ticker.add(connectLine);
+            this.cleanups.push(() => {
+                gsap.ticker.remove(connectLine);
+                draggable.kill();
+                gsap.killTweensOf(tl);
+                tl.kill();
+            });
             graphRelease(true);
 
             els.clickDots.forEach((dot, i) => {
@@ -630,12 +643,25 @@ export class LineGraph {
         const observer = new IntersectionObserver((entries, obs) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
-                    setTimeout(() => { this.introTimelines.forEach(tl => tl.play()); }, 250);
+                    this.introTimer = setTimeout(() => { this.introTimelines.forEach(tl => tl.play()); }, 250);
                     obs.unobserve(entry.target);
                 }
             });
         }, { threshold: 0.15 });
 
         observer.observe(this.container);
+        this.cleanups.push(() => {
+            observer.disconnect();
+            clearTimeout(this.introTimer);
+            this.introTimelines.forEach(tl => tl.kill());
+            gsap.killTweensOf(this.container.querySelectorAll('*'));
+        });
+    }
+
+    /** Stops all animation and removes the graph. Without this it keeps running in the background. */
+    destroy() {
+        this.cleanups?.forEach(stop => stop());
+        this.cleanups = [];
+        this.container?.replaceChildren();
     }
 }

@@ -117,7 +117,6 @@ function readPartial(name) {
 /* ---- Early CSV requests ------------------------------------------------ */
 
 const EARLY_CSV = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'early-csv.json'), 'utf8'));
-globalThis.window ??= {};   // data-service.js reads window.gsap at import time; only SHEET_URLS is used here
 const { SHEET_URLS } = await import(pathToFileURL(path.join(ROOT, 'js', 'services', 'data-service.js')).href);
 const { checkSeasons } = await import(pathToFileURL(path.join(ROOT, 'js', 'services', 'seasons.js')).href);
 const seasonProblems = checkSeasons();

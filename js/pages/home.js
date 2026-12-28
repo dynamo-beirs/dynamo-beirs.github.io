@@ -8,6 +8,7 @@
 /* Imports */
 
 import { makeButton } from '../core/a11y.js';
+import { bindStatCards } from '../components/stat-cards.js';
 import { FootballLoader } from '../components/loader.js';
 import { animateOnScroll, setupSmoothScrolling } from '../core/animations.js';
 import { initCountdown, setCountdownData } from '../components/countdown.js';
@@ -62,30 +63,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /* Data Loading */
 
-let currentSeasonData = null;
-let playersPromise    = null;
+let playersPromise = null;
 
 // Players are only needed when the "Doelpunten" card is opened.
 // The underlying CSV is the current-season sheet that is already cached,
 // so this resolves without a new network request.
 function getSeasonPlayers() {
-    if (!playersPromise) {
-        playersPromise = fetchSeasonPlayers().catch(error => {
-            playersPromise = null;
-            throw error;
-        });
-    }
+    playersPromise ??= fetchSeasonPlayers().catch(error => {
+        console.error('Error loading season players:', error);
+        playersPromise = null;
+        return [];
+    });
     return playersPromise;
 }
 
 async function loadMatches() {
     try {
         const currentSeason = await fetchCurrentSeasonMatches();
-        currentSeasonData = currentSeason;
 
         setCountdownData(currentSeason.upcoming);
         initCountdown();
-        setupStatCardInteractions();
+        bindStatCards('.stat-card', ['matches', 'wins', 'goals', 'cleanSheets'], async stat => ({
+            matches: currentSeason.past,
+            players: stat === 'goals' ? await getSeasonPlayers() : []
+        }));
 
         await renderRecentForm(currentSeason.past);
     } catch (error) {
@@ -138,120 +139,6 @@ async function loadTeamStats() {
     } finally {
         animateOnScroll(statAnimationElements);
     }
-}
-
-function setupStatCardInteractions() {
-    if (!currentSeasonData) return;
-
-    const pastMatches = currentSeasonData.past;
-    const cards = document.querySelectorAll('.stat-card');
-    cards.forEach(card => makeButton(card, { opensDialog: true }));
-
-    // Helper to get opponent name
-    const getOpponent = (match) => match.isHome ? match.title.split(' vs ')[1] : match.title.split(' vs ')[0];
-
-    // 1. Wedstrijden
-    cards[0]?.addEventListener('click', () => {
-        const counts = {};
-        pastMatches.forEach(m => {
-            const opp = getOpponent(m);
-            counts[opp] = (counts[opp] || 0) + 1;
-        });
-
-        const data = Object.entries(counts)
-            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-            .map(([opp, count]) => ({ title: opp, badge: `${count}x` }));
-
-        window.statModal?.show({
-            title: 'Tegenstanders',
-            headerIconHtml: '<i class="icon-handshake-solid"></i>',
-            theme: 'var(--dark-blue)',
-            data
-        }, cards[0]);
-    });
-
-    // 2. Overwinningen
-    cards[1]?.addEventListener('click', () => {
-            const wins = pastMatches.filter(m => m.result === 'winst').sort((a, b) => {
-                // Helper functie om de winstmarge correct te berekenen (rekening houdend met uit/thuis)
-                const getMargin = (match) => {
-                    const s = match.score.split('-');
-                    const teamScore = match.isHome ? parseInt(s[0]) : parseInt(s[1]);
-                    const oppScore = match.isHome ? parseInt(s[1]) : parseInt(s[0]);
-                    return teamScore - oppScore;
-                };
-                return getMargin(b) - getMargin(a);
-            });
-    
-            const data = wins.map(m => ({
-                title: getOpponent(m), subtitle: m.dateTime.displayDate, badge: m.score
-            }));
-    
-            window.statModal?.show({
-                title: 'Overwinningen',
-                headerIconHtml: '<div class="result-icon win"><i class="icon-check-solid"></i></div>',
-                theme: 'var(--light-green)',
-                data
-            }, cards[1]);
-        });
-
-    // 3. Doelpunten
-    cards[2]?.addEventListener('click', async () => {
-        let players = [];
-        try {
-            players = await getSeasonPlayers();
-        } catch (error) {
-            console.error('Error loading season players:', error);
-        }
-
-        const scorers = players.filter(p => p.goals > 0).sort((a, b) => b.goals - a.goals);
-
-        const formatName = (name) => {
-            return name.toLowerCase().replace(/\b\w/g, char => char.toUpperCase());
-        };
-
-        const data = scorers.map(p => ({
-            title: formatName(p.name),
-            badge: p.goals
-        }));
-
-        window.statModal?.show({
-            title: 'Doelpunten',
-            headerIconHtml: '<i class="icon-futbol-solid"></i>',
-            theme: 'var(--dynamo-red)',
-            data
-        }, cards[2]);
-    });
-
-// 4. Clean Sheets
-    cards[3]?.addEventListener('click', () => {
-        const cleanSheets = pastMatches.filter(m => {
-            const scores = m.score.split('-');
-            // Bij thuiswedstrijd is tegenstander [1], bij uitwedstrijd is tegenstander [0]
-            const opponentScore = m.isHome ? parseInt(scores[1]) : parseInt(scores[0]);
-            return opponentScore === 0;
-        }).sort((a, b) => {
-            // Doelsaldo correct berekenen voor de sortering
-            const getMargin = (match) => {
-                const s = match.score.split('-');
-                const teamScore = match.isHome ? parseInt(s[0]) : parseInt(s[1]);
-                const oppScore = match.isHome ? parseInt(s[1]) : parseInt(s[0]);
-                return teamScore - oppScore;
-            };
-            return getMargin(b) - getMargin(a);
-        });
-
-        const data = cleanSheets.map(m => ({
-            title: getOpponent(m), subtitle: m.dateTime.displayDate, badge: m.score
-        }));
-
-        window.statModal?.show({
-            title: 'Clean sheets',
-            headerIconHtml: '<i class="icon-shield-halved-solid"></i>',
-            theme: 'var(--golden-yellow)',
-            data
-        }, cards[3]);
-    });
 }
 
 /* Rendering */

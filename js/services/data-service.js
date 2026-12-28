@@ -10,13 +10,7 @@
 import { fetchCsvCached, fetchCsvLive } from './fetch-csv.js';
 import { SEASONS, shortSeason } from './seasons.js';
 import { locateAllTimePlayers, locateHeader, locateSeasonOverview, locateSeasonSheet, readTotals } from './sheet-layout.js';
-import { formatDisplayDate, monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP, safeUrl } from '../core/helpers.js';
-
-/* Exports */
-
-export const gsap             = window.gsap;
-export const Draggable        = window.Draggable;
-export const MotionPathPlugin = window.MotionPathPlugin;
+import { formatDisplayDate, getDynamoGoals, monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP, safeUrl } from '../core/helpers.js';
 
 /* Constants */
 
@@ -31,13 +25,6 @@ const DUTCH_MONTH_NAMES = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep'
 const NATIONALITY_MAP = {
     'BEL': { name: 'België',    flagSrc: '../img/icons/flags/belgium.svg' },
     'NLD': { name: 'Nederland', flagSrc: '../img/icons/flags/netherlands.svg' }
-};
-
-const POSITION_RANK = {
-    'goalkeeper': 1,
-    'defender':   2,
-    'midfielder': 3,
-    'attacker':   4
 };
 
 /* Sheet URLs */
@@ -79,59 +66,68 @@ export function parseCsvRows(csvText) {
     return parseCsv(csvText).data.map(row => row.map(cell => (SHEET_ERROR.test(cell.trim()) ? '' : cell.trim())));
 }
 
+/* Season Sheets: every column is a match */
+
+const byDate = (a, b) => parseDate(a.dateTime.date) - parseDate(b.dateTime.date);
+
+const matchTitle = (opponent, isHome) => (isHome ? `Dynamo Beirs vs ${opponent}` : `${opponent} vs Dynamo Beirs`);
+const scoreResult = (scored, conceded) => (scored > conceded ? 'winst' : scored < conceded ? 'verlies' : 'gelijk');
+const matchScore = (scored, conceded, isHome) => (isHome ? `${scored}-${conceded}` : `${conceded}-${scored}`);
+
+/** One match, as { match, cell }: cell('result') reads another row of the same column. Null for an empty column. */
+function readMatch(rows, matchRows, col) {
+    const cell     = key => rows[matchRows[key]]?.[col] ?? '';
+    const opponent = cell('opponent');
+    const date     = cell('date');
+    if (!opponent || !date) return null;
+
+    const isHome = cell('homeAway').toLowerCase() === 'thuis';
+    return {
+        cell,
+        match: {
+            title:    matchTitle(opponent, isHome),
+            dateTime: { date, time: cell('time'), displayDate: formatDisplayDate(date) },
+            season:   detectSeason(date),
+            stadium:  cell('stadium'),
+            isHome
+        }
+    };
+}
+
+function readMatches(rows, { matchCols, matchRows }) {
+    const found = [];
+    for (let col = matchCols.first; col <= matchCols.last; col++) {
+        const read = readMatch(rows, matchRows, col);
+        if (read) found.push(read);
+    }
+    return found;
+}
+
 /* Current Season Matches */
 
 export async function fetchCurrentSeasonMatches() {
-    const csvText = await fetchCsvCached(SHEET_URLS.currentSeason);
-    return parseMatchesCsv(csvText);
-}
-
-function parseMatchesCsv(csvText) {
-    const rows    = parseCsvRows(csvText);
-    const { matchCols, matchRows } = locateSeasonSheet(rows);
+    const rows    = parseCsvRows(await fetchCsvCached(SHEET_URLS.currentSeason));
     const matches = { upcoming: [], past: [], all: [] };
     const startOfToday = new Date().setHours(0, 0, 0, 0);
 
-    for (let colIdx = matchCols.first; colIdx <= matchCols.last; colIdx++) {
-        const opponent = rows[matchRows.opponent]?.[colIdx];
-        const date     = rows[matchRows.date]?.[colIdx];
-        const time     = rows[matchRows.time]?.[colIdx];
-        const stadium  = rows[matchRows.stadium]?.[colIdx];
-        const homeAway = rows[matchRows.homeAway]?.[colIdx].toLowerCase();
+    for (const { match, cell } of readMatches(rows, locateSeasonSheet(rows))) {
+        const { date, time } = match.dateTime;
+        if (!time || !match.stadium || !cell('homeAway')) continue;
 
-        if (!opponent || !date || !time || !stadium || !homeAway) continue;
-
-        const isHome = homeAway === 'thuis';
-        const title  = isHome ? `Dynamo Beirs vs ${opponent}` : `${opponent} vs Dynamo Beirs`;
-        const result = rows[matchRows.result]?.[colIdx].toLowerCase();
-
-        const sponsorName = rows[matchRows.sponsorName]?.[colIdx];
-        const sponsorLogo = rows[matchRows.sponsorLogo]?.[colIdx];
-        const sponsorUrl  = rows[matchRows.sponsorUrl]?.[colIdx];
+        const result      = cell('result').toLowerCase();
+        const sponsorName = cell('sponsorName');
+        const sponsorLogo = cell('sponsorLogo');
+        const sponsorUrl  = cell('sponsorUrl');
         const hasSponsor  = sponsorName
             && !sponsorName.toLowerCase().includes('beschikbaar')
             && sponsorLogo && sponsorUrl && safeUrl(sponsorLogo) && safeUrl(sponsorUrl);
 
-        const displayDate = formatDisplayDate(date);
-
-        const match = {
-            title,
-            dateTime: { date, time, displayDate },
-            season:   detectSeason(date),
-            stadium,
-            isHome,
-            sponsor: hasSponsor ? { name: sponsorName, logo: sponsorLogo, url: sponsorUrl } : null
-        };
+        match.sponsor = hasSponsor ? { name: sponsorName, logo: sponsorLogo, url: sponsorUrl } : null;
 
         if (PLAYED_RESULTS.has(result)) {
-            const goalsScoredRaw   = rows[matchRows.goalsFor]?.[colIdx];
-            const goalsConcededRaw = rows[matchRows.goalsAgainst]?.[colIdx];
-            const goalsScored      = isHome ? goalsScoredRaw : goalsConcededRaw;
-            const goalsConceded    = isHome ? goalsConcededRaw : goalsScoredRaw;
-
-            match.score       = `${goalsScored}-${goalsConceded}`;
+            match.score       = matchScore(cell('goalsFor'), cell('goalsAgainst'), match.isHome);
             match.result      = result;
-            match.goalscorers = parseGoalscorers(rows[matchRows.goalscorers]?.[colIdx]);
+            match.goalscorers = parseGoalscorers(cell('goalscorers'));
             matches.past.push(match);
         } else {
             // Any other text ("Afgelast", "Uitgesteld") is not a result: show it instead of
@@ -145,15 +141,61 @@ function parseMatchesCsv(csvText) {
         matches.all.push(match);
     }
 
-    const sortByDate = (a, b) => parseDate(a.dateTime.date) - parseDate(b.dateTime.date);
-    matches.all.sort(sortByDate);
-    matches.past.sort(sortByDate);
-    matches.upcoming.sort(sortByDate);
+    matches.all.sort(byDate);
+    matches.past.sort(byDate);
+    matches.upcoming.sort(byDate);
 
     // The first match decides the season of the whole sheet
     matches.season = matches.all[0]?.season ?? null;
 
     return matches;
+}
+
+/* Archive: one season, current or past */
+
+export async function fetchSeason(season) {
+    const rows   = parseCsvRows(await fetchCsvCached(seasonSheetUrl(season)));
+    const layout = locateSeasonSheet(rows);
+    const total  = key => Math.abs(toInt(rows[layout.stats[key][0]]?.[layout.stats[key][1]]));
+
+    const matches = [];
+    for (const { match, cell } of readMatches(rows, layout)) {
+        const scored   = parseInt(cell('goalsFor'), 10);
+        const conceded = parseInt(cell('goalsAgainst'), 10);
+        if (isNaN(scored) || isNaN(conceded)) continue;   // not played
+
+        matches.push({
+            ...match,
+            season:      shortSeason(season),
+            stadium:     match.stadium || 'Onbekend stadion',
+            score:       matchScore(scored, conceded, match.isHome),
+            result:      scoreResult(scored, conceded),
+            goalscorers: parseGoalscorers(cell('goalscorers'))
+        });
+    }
+
+    return {
+        matches: matches.sort(byDate),
+        players: readSeasonPlayers(rows, layout),
+        stats: {
+            matches:      total('played'),
+            wins:         total('wins'),
+            draws:        total('draws'),
+            losses:       total('losses'),
+            // Summed from the scores: the total in the sheet leaves out own goals by opponents
+            goalsFor:     matches.reduce((sum, m) => sum + getDynamoGoals(m), 0),
+            goalsAgainst: total('goalsAgainst')
+        },
+        goldenShoe: readGoldenShoe(rows, layout)
+    };
+}
+
+/** { gold, silver, bronze }, or null when the sheet has no winner. */
+function readGoldenShoe(rows, { goldenShoe }) {
+    if (!goldenShoe) return null;
+    const [row, col] = goldenShoe;
+    const [gold, silver, bronze] = [0, 1, 2].map(place => rows[row + place]?.[col]);
+    return gold && gold !== '0' ? { gold, silver: silver || '-', bronze: bronze || '-' } : null;
 }
 
 /* Team Stats & Records */
@@ -244,53 +286,45 @@ export async function fetchSeasonOverview() {
 
 /* Players */
 
-export async function fetchSeasonPlayers(detailed = false) {
-    const csvText = await fetchCsvCached(SHEET_URLS.currentSeason);
-    const rows    = parseCsvRows(csvText);
+/** Players in these rows, most goals first. Skips title rows, guest players (no position) and empty rows. */
+function readPlayers(rows, cols, extra = () => ({})) {
     const players = [];
-    const { playerRows, playerCols } = locateSeasonSheet(rows);
 
-    for (const row of rows.slice(playerRows.first, playerRows.last + 1)) {
-        const name         = row[playerCols.name];
-        const positionCode = row[playerCols.position] || '';
-        const goals        = parseInt(row[playerCols.goals], 10);
-        const matches      = parseInt(row[playerCols.matches], 10);
+    for (const row of rows) {
+        const name     = row[cols.name];
+        const position = POSITION_CODE_MAP[(row[cols.position] || '').toUpperCase()];
+        const goals    = parseInt(row[cols.goals], 10);
+        const matches  = parseInt(row[cols.matches], 10);
 
         if (!name || name === '/' || name === '\\' || TITLE_ROWS.has(name.toLowerCase())) continue;
-
-        const position = POSITION_CODE_MAP[positionCode.toUpperCase()] || POSITION_CODE_MAP[positionCode];
         if (!position || isNaN(goals) || isNaN(matches)) continue;
 
-        const playerObj = { name, position, goals, matches };
-
-        if (detailed) {
-            const nationalityCode = row[playerCols.nationality];
-            const nationality     = NATIONALITY_MAP[nationalityCode?.toUpperCase()]
-                || { name: 'Onbekend', flagSrc: '../img/icons/flags/belgium.svg' };
-
-            playerObj.nationality     = nationality.name;
-            playerObj.flagSrc         = nationality.flagSrc;
-            playerObj.gamesThisSeason = matches;
-            playerObj.gamesTotal      = parseInt(row[playerCols.allTimeMatches], 10) || 0;
-            playerObj.goalsThisSeason = goals;
-            playerObj.goalsTotal      = parseInt(row[playerCols.allTimeGoals], 10) || 0;
-        }
-
-        players.push(playerObj);
+        players.push({ name, position, goals, matches, ...extra(row) });
     }
-
-    if (detailed) {
-        return players.sort((a, b) => {
-            const rankA = POSITION_RANK[a.position] || 99;
-            const rankB = POSITION_RANK[b.position] || 99;
-            if (rankA !== rankB)      return rankA - rankB;
-            if (a.matches !== b.matches) return b.matches - a.matches;
-            if (a.goals   !== b.goals)   return b.goals   - a.goals;
-            return a.name.localeCompare(b.name);
-        });
-    }
-
     return players.sort((a, b) => b.goals - a.goals);
+}
+
+const readSeasonPlayers = (rows, { playerRows, playerCols }, extra) =>
+    readPlayers(rows.slice(playerRows.first, playerRows.last + 1), playerCols, extra);
+
+/** Players of this season, with the details for the player cards. */
+export async function fetchSeasonPlayers() {
+    const rows   = parseCsvRows(await fetchCsvCached(SHEET_URLS.currentSeason));
+    const layout = locateSeasonSheet(rows);
+    const cols   = layout.playerCols;
+
+    return readSeasonPlayers(rows, layout, row => {
+        const flag = NATIONALITY_MAP[row[cols.nationality]?.toUpperCase()]
+            || { name: 'Onbekend', flagSrc: '../img/icons/flags/belgium.svg' };
+        return {
+            nationality:     flag.name,
+            flagSrc:         flag.flagSrc,
+            gamesThisSeason: parseInt(row[cols.matches], 10),
+            goalsThisSeason: parseInt(row[cols.goals], 10),
+            gamesTotal:      toInt(row[cols.allTimeMatches]),
+            goalsTotal:      toInt(row[cols.allTimeGoals])
+        };
+    });
 }
 
 /**
@@ -310,26 +344,9 @@ export async function fetchBirthdayNames() {
 }
 
 export async function fetchAllTimePlayers() {
-    const csvText = await fetchCsvCached(SHEET_URLS.allTimePlayers);
-    const rows    = parseCsvRows(csvText);
-    const players = [];
-
-    const cols    = locateAllTimePlayers(rows);
-
-    // Guest players (at the bottom of the sheet) have no position, so they are skipped below
-    for (const row of rows.slice(cols.row + 1)) {
-        const name         = row[cols.name];
-        const positionCode = row[cols.position];
-        const goals        = parseInt(row[cols.goals], 10);
-        const matches      = parseInt(row[cols.matches], 10);
-
-        if (!name || TITLE_ROWS.has(name.toLowerCase())) continue;
-        const position = POSITION_CODE_MAP[positionCode];
-        if (!position || isNaN(goals) || isNaN(matches) || matches <= 0) continue;
-
-        players.push({ name, position, goals, matches });
-    }
-    return players.sort((a, b) => b.goals - a.goals);
+    const rows = parseCsvRows(await fetchCsvCached(SHEET_URLS.allTimePlayers));
+    const cols = locateAllTimePlayers(rows);
+    return readPlayers(rows.slice(cols.row + 1), cols).filter(p => p.matches > 0);
 }
 
 /* Search Matches */
@@ -374,14 +391,14 @@ export async function fetchAllMatches() {
         if (isNaN(s) || isNaN(c)) continue;
 
         matches.push({
-            title:        isHome ? `Dynamo Beirs vs ${opponent}` : `${opponent} vs Dynamo Beirs`,
+            title:        matchTitle(opponent, isHome),
             opponent,
             dateTime: { date: dateRaw, time: time || '??:??', displayDate },
             season,
             stadium:      stadium || 'Onbekend stadion',
             isHome,
-            score:        isHome ? `${goalsScored}-${goalsConceded}` : `${goalsConceded}-${goalsScored}`,
-            result:       s > c ? 'winst' : s === c ? 'gelijk' : 'verlies',
+            score:        matchScore(goalsScored, goalsConceded, isHome),
+            result:       scoreResult(s, c),
             goalscorers:  parseGoalscorers(goalscorersRaw)
         });
     }

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 
 globalThis.window ??= {};
+window.Papa ??= createRequire(import.meta.url)('../js/vendor/papaparse.min.js');
 const { checkSeasons, shortSeason } = await import('../js/services/seasons.js');
 const { locateSeasonSheet } = await import('../js/services/sheet-layout.js');
 const { withoutBirthdays } = await import('../js/services/fetch-csv.js');
@@ -40,3 +42,18 @@ test('dates in English and Dutch', () => {
     assert.equal(parseDate('9 okt 2023').getMonth(), 9);
 });
 test('sheet text is shown as text', () => assert.equal(escapeHtml('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;'));
+
+test('one season is read from its sheet', async () => {
+    const { fetchSeason } = await import('../js/services/data-service.js');
+    globalThis.fetch = async () => new Response(window.Papa.unparse(seasonRows()));
+
+    const { matches, players, stats, goldenShoe } = await fetchSeason('2026-2027');
+    assert.deepEqual(matches.map(m => [m.title, m.score, m.result, m.dateTime.displayDate]), [
+        ['Dynamo Beirs vs FC Alfa', '3-1', 'winst', '13 sep'],
+        ['FC Beta vs Dynamo Beirs', '2-0', 'verlies', '20 sep'],
+        ['Dynamo Beirs vs VK Gamma', '1-1', 'gelijk', '4 okt']
+    ]);
+    assert.deepEqual(players.map(p => [p.name, p.position, p.goals]), [['Piet Proef', 'attacker', 2], ['Jan Test', 'goalkeeper', 0]]);
+    assert.deepEqual(stats, { matches: 3, wins: 1, draws: 1, losses: 1, goalsFor: 4, goalsAgainst: 4 });   // own goal included
+    assert.deepEqual(goldenShoe, { gold: '?', silver: '?', bronze: '?' });
+});

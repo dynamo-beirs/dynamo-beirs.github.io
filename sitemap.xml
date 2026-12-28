@@ -28,6 +28,13 @@
         <priority>0.8</priority>
     </url>
 
+    <!-- Archief -->
+    <url>
+        <loc>https://dynamo-beirs.github.io/html/archive.html</loc>
+        <lastmod>2026-12-28</lastmod>
+        <priority>0.8</priority>
+    </url>
+
     <!-- Zoeken -->
     <url>
         <loc>https://dynamo-beirs.github.io/html/search.html</loc>

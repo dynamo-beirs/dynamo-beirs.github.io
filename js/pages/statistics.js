@@ -8,10 +8,10 @@
 
 /* Imports */
 
-import { makeButton } from '../core/a11y.js';
 import { animateOnScroll } from '../core/animations.js';
-import { debounce, escapeHtml, getOpponent, formatName, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
-import { PLAYER_TABLE_HEADER_HTML, sliceForTable, buildPlayerRow, appendTableToggle, bindSortableHeaders, setTableRole } from '../components/player-table.js';
+import { debounce, escapeHtml } from '../core/helpers.js';
+import { renderPlayerTable } from '../components/player-table.js';
+import { bindStatCards } from '../components/stat-cards.js';
 import { fetchTeamSeasonStats, fetchTeamAllTimeStats, fetchSeasonRecords, fetchSeasonPlayers, fetchAllTimePlayers, fetchCurrentSeasonMatches, fetchAllMatches } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
 import { initDropdown, bindDropdownClose } from '../components/dropdown.js';
@@ -49,11 +49,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initDropdown(
         document.getElementById('season-sort'),
-        (value) => renderSeasonPlayers(value)
+        renderSeasonPlayers
     );
     initDropdown(
         document.getElementById('alltime-sort'),
-        (value) => renderAllTimePlayers(value)
+        renderAllTimePlayers
     );
     bindDropdownClose();
 
@@ -237,279 +237,41 @@ function renderAllTimeStats() {
     ]);
 }
 
-/* Player Table Core */
+/* Player Tables */
 
-function sortPlayers(players, sortBy) {
-    return [...players].sort((a, b) => {
-        const aRatio = a.matches === 0 ? 0 : a.goals / a.matches;
-        const bRatio = b.matches === 0 ? 0 : b.goals / b.matches;
-
-        if (sortBy === 'goals') {
-            if (a.goals   !== b.goals)   return b.goals   - a.goals;
-            if (aRatio    !== bRatio)     return bRatio    - aRatio;
-            return a.matches !== b.matches ? b.matches - a.matches : a.name.localeCompare(b.name);
-        }
-        if (sortBy === 'matches') {
-            if (a.matches !== b.matches) return b.matches - a.matches;
-            if (a.goals   !== b.goals)   return b.goals   - a.goals;
-            return aRatio !== bRatio ? bRatio - aRatio : a.name.localeCompare(b.name);
-        }
-        // avg-goals
-        if (aRatio    !== bRatio)  return bRatio    - aRatio;
-        if (a.goals   !== b.goals) return b.goals   - a.goals;
-        return a.matches !== b.matches ? b.matches - a.matches : a.name.localeCompare(b.name);
+function renderSeasonPlayers() {
+    renderPlayerTable({
+        id:        'season-players',
+        container: document.querySelector('#player-season-stats .player-stats-table'),
+        dropdown:  document.getElementById('season-sort'),
+        rowClass:  'player-row',
+        players:   seasonPlayers
     });
 }
 
-function renderPlayerTable(players, listSelector, rowClass, sortBy, tableSelector, dropdownSelector, renderFn) {
-    const listEl    = document.querySelector(listSelector);
-    const container = listEl?.closest('.player-stats-table, .top-scorers-table');
-    if (!container) return;
-
-    const tableId       = listSelector.replace('.', '');
-    const prefix        = rowClass.split('-')[0];
-    const sorted        = sortPlayers(players, sortBy);
-    const listClassName = listSelector.replace('.', '');
-
-    setTableRole(container);
-    container.innerHTML = `${PLAYER_TABLE_HEADER_HTML}<div class="${listClassName}" role="rowgroup"></div>`;
-    const newList = container.querySelector(listSelector);
-
-    const visiblePlayers = sliceForTable(sorted, tableId, 10);
-
-    visiblePlayers.forEach((player, index) => {
-        const row = buildPlayerRow(player, index, rowClass, prefix);
-        newList.appendChild(row);
+function renderAllTimePlayers() {
+    renderPlayerTable({
+        id:        'all-time-players',
+        container: document.querySelector('#player-alltime-stats .top-scorers-table'),
+        dropdown:  document.getElementById('alltime-sort'),
+        rowClass:  'scorer-row',
+        players:   allTimePlayers
     });
-
-    appendTableToggle(container, tableId, sorted.length, 10, () => {
-        renderPlayerTable(players, listSelector, rowClass, sortBy, tableSelector, dropdownSelector, renderFn);
-    });
-
-    bindSortableHeaders(tableSelector, dropdownSelector, renderFn);
-}
-
-function renderSeasonPlayers(sortBy = document.querySelector('#season-sort .selected')?.dataset.value || 'goals') {
-    renderPlayerTable(
-        seasonPlayers,
-        '.player-stats-list',
-        'player-row',
-        sortBy,
-        '#player-season-stats',
-        '#season-sort',
-        renderSeasonPlayers
-    );
-}
-
-function renderAllTimePlayers(sortBy = document.querySelector('#alltime-sort .selected')?.dataset.value || 'goals') {
-    renderPlayerTable(
-        allTimePlayers,
-        '.top-scorers-list',
-        'scorer-row',
-        sortBy,
-        '#player-alltime-stats',
-        '#alltime-sort',
-        renderAllTimePlayers
-    );
 }
 
 /* Stat Card Interactions */
 
 function setupStatCardInteractions() {
-    setupSeasonStatCards();
-    setupAllTimeStatCards();
-}
+    const stats = ['matches', 'wins', 'draws', 'losses', 'goals', 'conceded'];
 
-function setupSeasonStatCards() {
-    if (!window.statModal) return;
-    const past  = currentSeasonData?.past ?? [];
-    const cards = document.querySelectorAll('#team-season-grid .stat-card');
-    if (!cards.length) return;
-    cards.forEach(card => makeButton(card, { opensDialog: true }));
-
-    // 0 — Wedstrijden
-    cards[0]?.addEventListener('click', () => {
-        const counts = {};
-        past.forEach(m => {
-            const opp = getOpponent(m);
-            counts[opp] = (counts[opp] || 0) + 1;
-        });
-        const data = Object.entries(counts)
-            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-            .map(([opp, count]) => ({ title: opp, badge: `${count}x` }));
-        window.statModal.show({
-            title: 'Tegenstanders',
-            headerIconHtml: '<i class="icon-handshake-solid"></i>',
-            theme: 'var(--dark-blue)',
-            data
-        }, cards[0]);
-    });
-
-    // 1 — Overwinningen
-    cards[1]?.addEventListener('click', () => {
-        const data = past
-            .filter(m => m.result === 'winst')
-            .sort((a, b) => (getDynamoGoals(b) - getOpponentGoals(b)) - (getDynamoGoals(a) - getOpponentGoals(a)))
-            .map(m => ({ title: getOpponent(m), subtitle: m.dateTime.displayDate, badge: m.score }));
-        window.statModal.show({
-            title: 'Overwinningen',
-            headerIconHtml: '<div class="result-icon win"><i class="icon-check-solid"></i></div>',
-            theme: 'var(--light-green)',
-            data
-        }, cards[1]);
-    });
-
-    // 2 — Gelijkspelen
-    cards[2]?.addEventListener('click', () => {
-        const data = past
-            .filter(m => m.result === 'gelijk')
-            .sort((a, b) => getDynamoGoals(b) - getDynamoGoals(a))
-            .map(m => ({ title: getOpponent(m), subtitle: m.dateTime.displayDate, badge: m.score }));
-        window.statModal.show({
-            title: 'Gelijkspelen',
-            headerIconHtml: '<div class="result-icon draw"><i class="icon-minus-solid"></i></div>',
-            theme: 'var(--golden-yellow)',
-            data
-        }, cards[2]);
-    });
-
-    // 3 — Nederlagen
-    cards[3]?.addEventListener('click', () => {
-        const data = past
-            .filter(m => m.result === 'verlies')
-            .sort((a, b) => (getOpponentGoals(b) - getDynamoGoals(b)) - (getOpponentGoals(a) - getDynamoGoals(a)))
-            .map(m => ({ title: getOpponent(m), subtitle: m.dateTime.displayDate, badge: m.score }));
-        window.statModal.show({
-            title: 'Nederlagen',
-            headerIconHtml: '<div class="result-icon loss"><i class="icon-xmark-solid"></i></div>',
-            theme: 'var(--soft-coral)',
-            data
-        }, cards[3]);
-    });
-
-    // 4 — Doelpunten
-    cards[4]?.addEventListener('click', () => {
-        const data = seasonPlayers
-            .filter(p => p.goals > 0)
-            .sort((a, b) => b.goals - a.goals)
-            .map(p => ({ title: formatName(p.name), badge: p.goals }));
-        window.statModal.show({
-            title: 'Doelpunten',
-            headerIconHtml: '<i class="icon-futbol-solid"></i>',
-            theme: 'var(--dynamo-red)',
-            data
-        }, cards[4]);
-    });
-
-    // 5 — Tegendoelpunten
-    cards[5]?.addEventListener('click', () => {
-        const data = goalsConcededByTeam(past);
-        window.statModal.show({
-            title: 'Tegendoelpunten',
-            headerIconHtml: '<i class="icon-futbol-solid"></i>',
-            theme: 'var(--dynamo-red)',
-            data
-        }, cards[5]);
-    });
-}
-
-function setupAllTimeStatCards() {
-    if (!window.statModal) return;
-    const past  = allMatchesData.filter(m => m.result && m.score);
-    const cards = document.querySelectorAll('#team-alltime-performance-grid .stat-card');
-    if (!cards.length) return;
-    cards.forEach(card => makeButton(card, { opensDialog: true }));
-
-    // Helper: Haalt het jaar uit "DD-MM-YYYY" en plakt dit achter de displayDate ("12 mei" -> "12 mei 2023")
-    const getFullDate = (m) => {
-        const year = m.dateTime.date.split('-')[2];
-        return `${m.dateTime.displayDate} ${year}`;
-    };
-
-    // 0 — Wedstrijden (all-time)
-    cards[0]?.addEventListener('click', () => {
-        const counts = {};
-        past.forEach(m => {
-            const opp = getOpponent(m);
-            counts[opp] = (counts[opp] || 0) + 1;
-        });
-        const data = Object.entries(counts)
-            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-            .map(([opp, count]) => ({ title: opp, badge: `${count}x` }));
-        window.statModal.show({
-            title: 'Tegenstanders',
-            headerIconHtml: '<i class="icon-handshake-solid"></i>',
-            theme: 'var(--dark-blue)',
-            data
-        }, cards[0]);
-    });
-
-    // 1 — Overwinningen (all-time)
-    cards[1]?.addEventListener('click', () => {
-        const data = past
-            .filter(m => m.result === 'winst')
-            .sort((a, b) => (getDynamoGoals(b) - getOpponentGoals(b)) - (getDynamoGoals(a) - getOpponentGoals(a)))
-            .map(m => ({ title: getOpponent(m), subtitle: getFullDate(m), badge: m.score })); // <-- getFullDate toegepast
-        window.statModal.show({
-            title: 'Overwinningen',
-            headerIconHtml: '<div class="result-icon win"><i class="icon-check-solid"></i></div>',
-            theme: 'var(--light-green)',
-            data
-        }, cards[1]);
-    });
-
-    // 2 — Gelijkspelen (all-time)
-    cards[2]?.addEventListener('click', () => {
-        const data = past
-            .filter(m => m.result === 'gelijk')
-            .sort((a, b) => getDynamoGoals(b) - getDynamoGoals(a))
-            .map(m => ({ title: getOpponent(m), subtitle: getFullDate(m), badge: m.score })); // <-- getFullDate toegepast
-        window.statModal.show({
-            title: 'Gelijkspelen',
-            headerIconHtml: '<div class="result-icon draw"><i class="icon-minus-solid"></i></div>',
-            theme: 'var(--golden-yellow)',
-            data
-        }, cards[2]);
-    });
-
-    // 3 — Nederlagen (all-time)
-    cards[3]?.addEventListener('click', () => {
-        const data = past
-            .filter(m => m.result === 'verlies')
-            .sort((a, b) => (getOpponentGoals(b) - getDynamoGoals(b)) - (getOpponentGoals(a) - getDynamoGoals(a)))
-            .map(m => ({ title: getOpponent(m), subtitle: getFullDate(m), badge: m.score })); // <-- getFullDate toegepast
-        window.statModal.show({
-            title: 'Nederlagen',
-            headerIconHtml: '<div class="result-icon loss"><i class="icon-xmark-solid"></i></div>',
-            theme: 'var(--soft-coral)',
-            data
-        }, cards[3]);
-    });
-
-    // 4 — Doelpunten (all-time)
-    cards[4]?.addEventListener('click', () => {
-        const data = allTimePlayers
-            .filter(p => p.goals > 0)
-            .sort((a, b) => b.goals - a.goals)
-            .map(p => ({ title: formatName(p.name), badge: p.goals }));
-        window.statModal.show({
-            title: 'Doelpunten',
-            headerIconHtml: '<i class="icon-futbol-solid"></i>',
-            theme: 'var(--dynamo-red)',
-            data
-        }, cards[4]);
-    });
-
-    // 5 — Tegendoelpunten (all-time)
-    cards[5]?.addEventListener('click', () => {
-        const data = goalsConcededByTeam(past);
-        window.statModal.show({
-            title: 'Tegendoelpunten',
-            headerIconHtml: '<i class="icon-futbol-solid"></i>',
-            theme: 'var(--dynamo-red)',
-            data
-        }, cards[5]);
-    });
+    bindStatCards('#team-season-grid .stat-card', stats, () => ({
+        matches: currentSeasonData?.past ?? [],
+        players: seasonPlayers
+    }));
+    bindStatCards('#team-alltime-performance-grid .stat-card', stats, () => ({
+        matches: allMatchesData,
+        players: allTimePlayers
+    }), { showYear: true });
 }
 
 /* Toggle */

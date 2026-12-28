@@ -96,7 +96,6 @@ export async function runSnapshot({ urls, dataDir = DATA_DIR, fetchImpl = fetch,
 /* CLI */
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    globalThis.window ??= {};   // data-service.js reads window.gsap at import time; only SHEET_URLS is used here
     const { SHEET_URLS } = await import(pathToFileURL(path.join(ROOT, 'js', 'services', 'data-service.js')).href);
     const r = await runSnapshot({ urls: SHEET_URLS });
     console.log(`${r.changed.length} changed, ${r.unchanged.length} unchanged, ${r.failed.length} failed`);

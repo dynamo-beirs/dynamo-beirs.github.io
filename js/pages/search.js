@@ -120,7 +120,7 @@ function renderSearchResults(matches) {
         grid.appendChild(buildResultCard(match, { showSeason: true }));
     });
 
-    bindMatchCardClicks('#search-results-grid .match-card.result', false);
+    bindMatchCardClicks('#search-results-grid .match-card.result');
     animateMatchCards('.match-card', '#search-results-grid');
 }
 

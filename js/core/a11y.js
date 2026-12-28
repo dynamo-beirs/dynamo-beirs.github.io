@@ -29,8 +29,8 @@ export function makeButton(el, { label = null, opensDialog = false } = {}) {
 
 /** "FC Alfa vs Dynamo Beirs, 1-2, 13 sep, winst" */
 export function matchLabel(match, { showSeason = false } = {}) {
-    const { displayDate, time } = match.dateTime ?? {};
-    return [match.title, match.score, match.displayDate ?? displayDate,
+    const { displayDate, time } = match.dateTime;
+    return [match.title, match.score, displayDate,
         showSeason ? match.season : null, match.score ? match.result : time]
         .filter(Boolean).join(', ');
 }

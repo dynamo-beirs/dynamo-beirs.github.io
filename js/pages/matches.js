@@ -7,7 +7,6 @@
 
 /* Imports */
 
-import { makeButton, matchLabel } from '../core/a11y.js';
 import { animateOnScroll } from '../core/animations.js';
 import { initCountdown, setCountdownData } from '../components/countdown.js';
 import { renderForm } from '../components/form-strip.js';
@@ -89,7 +88,7 @@ async function loadMatches() {
 
         // Wire up interactions
         bindMatchCardClicks('.match-card');
-        bindTimelineItemClicks();
+        bindMatchCardClicks('.timeline-item');
 
         if (loaderEl) loaderEl.classList.add('hidden');
 
@@ -292,35 +291,6 @@ function renderSponsorsTicker(allMatches) {
 }
 
 /* Interactions */
-
-function bindTimelineItemClicks() {
-    document.querySelectorAll('.timeline-item').forEach(item => {
-        makeButton(item, { label: matchLabel(JSON.parse(item.getAttribute('data-match-data'))), opensDialog: true });
-        item.addEventListener('click', () => {
-            const raw = item.getAttribute('data-match-data');
-            let matchData;
-
-            try {
-                matchData = JSON.parse(raw);
-                if (matchData.season) {
-                    matchData.season = matchData.season.replace(/^20(\d{2})-20(\d{2})$/, "'$1-'$2");
-                }
-            } catch (err) {
-                matchData = {
-                    title:       'Wedstrijddetails',
-                    dateTime:    { date: item.querySelector('small')?.textContent },
-                    season:      '',
-                    stadium:     'Onbekend stadion',
-                    score:       null,
-                    goalscorers: []
-                };
-            }
-
-            matchData.isUpcoming = !matchData.score;
-            window.matchModal?.show(matchData, item);
-        });
-    });
-}
 
 function scrollTimelineToEnd() {
     const wrapper = document.querySelector('.timeline-wrapper');

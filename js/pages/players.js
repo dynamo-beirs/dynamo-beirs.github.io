@@ -64,7 +64,7 @@ async function loadPlayers() {
     if (gridEl) gridEl.style.opacity = '0';
 
     try {
-        globalPlayers = await fetchSeasonPlayers(true);
+        globalPlayers = await fetchSeasonPlayers();
 
         const positionOrder = { 'goalkeeper': 1, 'defender': 2, 'midfielder': 3, 'attacker': 4 };
 

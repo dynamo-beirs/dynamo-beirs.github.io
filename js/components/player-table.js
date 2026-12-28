@@ -10,7 +10,7 @@ import { escapeHtml, POSITION_ICON_MAP, POSITION_LABEL_MAP } from '../core/helpe
 
 /* Table Header */
 
-export const PLAYER_TABLE_HEADER_HTML = `
+const TABLE_HEADER_HTML = `
     <div class="table-header" role="row">
         <div class="table-cell" role="columnheader">Rang</div>
         <div class="table-cell" role="columnheader">Positie</div>
@@ -30,15 +30,9 @@ export const PLAYER_TABLE_HEADER_HTML = `
     </div>
 `;
 
-/** The table is built with divs: tell screen readers it is one. */
-export function setTableRole(container) {
-    container.setAttribute('role', 'table');
-    container.setAttribute('aria-label', 'Spelersstatistieken');
-}
-
 /* Table Toggle Manager */
 
-export const tableStates = {};
+const tableStates = {};
 
 /** Resets a specific table back to its collapsed state. */
 export function resetTableState(tableId) {
@@ -96,43 +90,50 @@ export function appendTableToggle(tableContainer, tableId, totalItems, limit, re
     tableContainer.insertAdjacentElement('afterend', toggleContainer);
 }
 
-/* Table Sorting Manager */
+/* Sorting */
 
-export function bindSortableHeaders(tableSelector, dropdownSelector, renderFn) {
-    const keyMap = { 3: 'goals', 4: 'matches', 5: 'avg-goals' };
-    const lblMap = {
+/** Sorts by the chosen column. Equal? Then by the other columns, and by name last. */
+function sortPlayers(players, sortBy) {
+    const average = p => (p.matches === 0 ? 0 : p.goals / p.matches);
+    const by = {
+        goals:       (a, b) => b.goals - a.goals,
+        matches:     (a, b) => b.matches - a.matches,
+        'avg-goals': (a, b) => average(b) - average(a)
+    };
+    return [...players].sort((a, b) =>
+        by[sortBy](a, b) || by.goals(a, b) || by['avg-goals'](a, b) || by.matches(a, b) || a.name.localeCompare(b.name));
+}
+
+/** Clicking a column title sorts by it, just like the dropdown above the table. */
+function bindSortableHeaders(container, selected, render) {
+    const labels = {
         'goals':     'Totaal doelpunten',
         'matches':   'Gespeelde wedstrijden',
         'avg-goals': 'Gemiddelde doelpunten per wedstrijd'
     };
 
-    document.querySelectorAll(`${tableSelector} .table-header .table-cell`).forEach((cell, index) => {
-        const key = keyMap[index];
-        if (!key) return;
+    container.querySelectorAll('.sort-header').forEach(cell => {
+        const key = cell.dataset.column;
 
-        const current = document.querySelector(`${dropdownSelector} .selected`)?.dataset.value;
-        if (key === current) cell.setAttribute('aria-sort', 'descending');
+        if (key === selected.dataset.value) cell.setAttribute('aria-sort', 'descending');
         cell.tabIndex = 0;
         cell.title    = `Sorteer op ${cell.getAttribute('aria-label').toLowerCase()}`;
         clickOnKeys(cell);
 
         cell.style.cursor = 'pointer';
         cell.addEventListener('click', () => {
-            const selected = document.querySelector(`${dropdownSelector} .selected`);
-            if (selected) {
-                selected.dataset.value = key;
-                selected.innerHTML = lblMap[key];
-            }
-            renderFn(key);
+            selected.dataset.value = key;
+            selected.textContent   = labels[key];
+            render();
             // The header was built again: keep the focus on the same column
-            document.querySelector(`${tableSelector} [data-column="${key}"]`)?.focus({ preventScroll: true });
+            container.querySelector(`[data-column="${key}"]`)?.focus({ preventScroll: true });
         });
     });
 }
 
-/* Table Row Builder */
+/* Rows */
 
-export function buildPlayerRow(player, index, rowClass, prefix = 'player') {
+function buildPlayerRow(player, index, rowClass, prefix) {
     const avg = player.matches === 0 ? '0.00' : (player.goals / player.matches).toFixed(2);
 
     const row = document.createElement('div');
@@ -152,4 +153,32 @@ export function buildPlayerRow(player, index, rowClass, prefix = 'player') {
     `;
 
     return row;
+}
+
+/* The Table */
+
+/**
+ * Fills a player table, sorted by the choice in its dropdown.
+ *   id         name for the "Toon alle" state (resetTableState)
+ *   container  element the table is built in
+ *   dropdown   the sort dropdown that belongs to it
+ *   rowClass   class of the rows; its first word is also used in the cell classes
+ *   players    { name, position, goals, matches }
+ */
+export function renderPlayerTable({ id, container, dropdown, rowClass, players }) {
+    const render   = () => renderPlayerTable({ id, container, dropdown, rowClass, players });
+    const selected = dropdown.querySelector('.selected');
+    const sorted   = sortPlayers(players, selected.dataset.value);
+
+    // The table is built with divs: tell screen readers it is one
+    container.setAttribute('role', 'table');
+    container.setAttribute('aria-label', 'Spelersstatistieken');
+    container.innerHTML = `${TABLE_HEADER_HTML}<div role="rowgroup"></div>`;
+
+    const list = container.lastElementChild;
+    if (sorted.length === 0) list.innerHTML = '<div class="empty-state-message">Geen data beschikbaar.</div>';
+    sliceForTable(sorted, id).forEach((player, i) => list.appendChild(buildPlayerRow(player, i, rowClass, rowClass.split('-')[0])));
+
+    appendTableToggle(container, id, sorted.length, 10, render);
+    bindSortableHeaders(container, selected, render);
 }

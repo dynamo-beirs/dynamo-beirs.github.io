@@ -78,9 +78,9 @@ export function animateMatchCards(
         .forEach(card => _matchCardObserver.observe(card));
 }
 
-/* Card Click Binding */
+/* Click Binding: result cards, upcoming matches and the timeline */
 
-export function bindMatchCardClicks(selector, isUpcoming = null) {
+export function bindMatchCardClicks(selector) {
     document.querySelectorAll(selector).forEach(card => {
         const data = card.getAttribute('data-match-data');
         const showSeason = Boolean(card.querySelector('.match-season'));
@@ -92,9 +92,7 @@ export function bindMatchCardClicks(selector, isUpcoming = null) {
 
             try {
                 const matchData = JSON.parse(raw);
-                matchData.isUpcoming = isUpcoming !== null
-                    ? isUpcoming
-                    : !card.classList.contains('result');
+                matchData.isUpcoming = !matchData.score;
                 window.matchModal?.show(matchData, card);
             } catch (err) {
                 console.warn('Failed to parse match data:', err);

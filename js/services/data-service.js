@@ -8,7 +8,7 @@
 /* Imports */
 
 import { fetchCsvCached } from './fetch-csv.js';
-import { MONTH_EN_TO_NL, MONTH_INDEX_MAP, parseDate, parseGoalscorers, POSITION_CODE_MAP } from '../core/helpers.js';
+import { formatDisplayDate, monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP } from '../core/helpers.js';
 
 /* Exports */
 
@@ -21,6 +21,8 @@ export const MotionPathPlugin = window.MotionPathPlugin;
 const BASE_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQRCgon0xh9NuQ87NgqQzBNPCEmmZWcC_jrulRhLwmrudf5UQ2QBRA28F1qmWB9L5xP9uZ8-ct2aqfR';
 
 const TITLE_ROWS = new Set(['keeper', 'verdedigers', 'middenvelders', 'aanvallers']);
+
+const PLAYED_RESULTS = new Set(['winst', 'gelijk', 'verlies']);
 
 const DUTCH_MONTH_NAMES = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 
@@ -89,6 +91,7 @@ function parseMatchesCsv(csvText, layout) {
     const parsed  = parseCsv(csvText, { skipEmptyLines: true });
     const rows    = parsed.data;
     const matches = { upcoming: [], past: [], all: [] };
+    const startOfToday = new Date().setHours(0, 0, 0, 0);
 
     for (let colIdx = layout.matchCols.first; colIdx <= layout.matchCols.last; colIdx++) {
         const opponent = rows[layout.rows.opponent]?.[colIdx]?.trim();
@@ -110,10 +113,7 @@ function parseMatchesCsv(csvText, layout) {
             && !sponsorName.toLowerCase().includes('beschikbaar')
             && sponsorLogo && sponsorUrl;
 
-        const dateParts   = date.split(' ');
-        const monthEn     = dateParts[1]?.toLowerCase();
-        const monthDutch  = MONTH_EN_TO_NL[monthEn] || monthEn;
-        const displayDate = `${dateParts[0]} ${monthDutch}`;
+        const displayDate = formatDisplayDate(date);
 
         const match = {
             title,
@@ -124,7 +124,7 @@ function parseMatchesCsv(csvText, layout) {
             sponsor: hasSponsor ? { name: sponsorName, logo: sponsorLogo, url: sponsorUrl } : null
         };
 
-        if (result) {
+        if (PLAYED_RESULTS.has(result)) {
             const goalsScoredRaw   = rows[layout.rows.goalsFor]?.[colIdx]?.trim();
             const goalsConcededRaw = rows[layout.rows.goalsAgainst]?.[colIdx]?.trim();
             const goalsScored      = isHome ? goalsScoredRaw : goalsConcededRaw;
@@ -135,7 +135,13 @@ function parseMatchesCsv(csvText, layout) {
             match.goalscorers = parseGoalscorers(rows[layout.rows.goalscorers]?.[colIdx]?.trim());
             matches.past.push(match);
         } else {
-            matches.upcoming.push(match);
+            // Any other text ("Afgelast", "Uitgesteld") is not a result: show it instead of
+            // the kick-off time. The countdown skips a match without a valid time.
+            if (result) match.dateTime.time = result.charAt(0).toUpperCase() + result.slice(1);
+
+            // Not played and the match day is over: no longer an upcoming match
+            const isOver = /\d{4}/.test(date) && parseDate(date) < startOfToday;
+            if (!isOver) matches.upcoming.push(match);
         }
         matches.all.push(match);
     }
@@ -158,16 +164,20 @@ export async function fetchTeamSeasonStats() {
     const rows    = parseCsvRows(csvText);
     if (rows.length < 67) throw new Error('Insufficient rows in team season stats CSV');
 
+    const matchesPlayed = parseInt(rows[50][3]) || 0;
+    const wins          = parseInt(rows[51][3]) || 0;
+
     return {
-        matchesPlayed:         parseInt(rows[50][3])  || 0,
-        wins:                  parseInt(rows[51][3])  || 0,
+        matchesPlayed,
+        wins,
         draws:                 parseInt(rows[52][3])  || 0,
         losses:          Math.abs(parseInt(rows[53][3]))  || 0,
         goalsScored:           parseInt(rows[54][3])  || 0,
         goalsConceded:   Math.abs(parseInt(rows[55][3]))  || 0,
         goalDifference:        parseInt(rows[56][3])  || 0,
         points:                parseInt(rows[57][3])  || 0,
-        winRate:           parseFloat(rows[58][3])    || 0,
+        // The "%" row of the sheet is the share of points, not of matches won
+        winRate:               matchesPlayed ? wins / matchesPlayed * 100 : 0,
         goalsPerMatch:     parseFloat(rows[59][3])    || 0,
         goalsConcededPerMatch: Math.abs(parseFloat(rows[60][3])) || 0,
         cleanSheets:           parseInt(rows[61][3])  || 0,
@@ -282,8 +292,8 @@ export async function fetchAllTimePlayers() {
     const rows    = parseCsvRows(csvText);
     const players = [];
 
-    for (let i = 0; i < Math.min(rows.length, 57); i++) {
-        const row  = rows[i];
+    // Guest players (at the bottom of the sheet) have no position, so they are skipped below
+    for (const row of rows) {
         if (row.length < 7) continue;
 
         const name         = row[1];
@@ -373,7 +383,7 @@ export function parseDDMMYYYY(d) {
 function detectSeason(dateStr) {
     const [, monthRaw, yearRaw] = dateStr.split(/[-\s]+/);
     let year  = parseInt(yearRaw, 10);
-    let month = parseInt(monthRaw, 10) || MONTH_INDEX_MAP[monthRaw?.slice(0, 3).toLowerCase()] + 1;
+    let month = parseInt(monthRaw, 10) || monthIndex(monthRaw) + 1;
 
     if (!year || !month) {
         const now = new Date();

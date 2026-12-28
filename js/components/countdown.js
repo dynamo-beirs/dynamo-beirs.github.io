@@ -6,7 +6,7 @@
  * Shares internal state between initCountdown and setCountdownData.
  */
 
-import { MONTH_INDEX_MAP } from '../core/helpers.js';
+import { monthIndex } from '../core/helpers.js';
 
 /* Internal Module State */
 
@@ -34,12 +34,12 @@ export function initCountdown() {
         const timeParts = matchTime.split(':');
         if (timeParts.length < 2) return NaN;
 
-        const monthIndex = MONTH_INDEX_MAP[dateParts[1].toLowerCase()];
-        if (monthIndex === undefined) return NaN;
+        const month = monthIndex(dateParts[1]);
+        if (month === undefined) return NaN;
 
         return new Date(
             dateParts[2],
-            monthIndex,
+            month,
             dateParts[0],
             timeParts[0],
             timeParts[1]

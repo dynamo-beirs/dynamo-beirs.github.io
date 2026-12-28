@@ -8,6 +8,7 @@
 /* Imports */
 
 import { fetchCsvCached, fetchCsvLive } from './fetch-csv.js';
+import { locateAllTimePlayers, locateHeader, locateSeasonOverview, locateSeasonSheet, readTotals } from './sheet-layout.js';
 import { formatDisplayDate, monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP, safeUrl } from '../core/helpers.js';
 
 /* Exports */
@@ -54,17 +55,6 @@ export const SHEET_URLS = {
     season2122:      `${BASE_URL}/pub?gid=1020713465&single=true&output=csv`,
 };
 
-/* Current Season Layout */
-
-export const CURRENT_SEASON_LAYOUT = {
-    matchCols: { first: 5, last: 27 },
-    rows: {
-        opponent: 1, date: 2, time: 3, stadium: 4, homeAway: 5,
-        result: 73, goalsFor: 74, goalsAgainst: 75, goalscorers: 77,
-        sponsorName: 84, sponsorLogo: 85, sponsorUrl: 86,
-    }
-};
-
 /* CSV Parser Wrapper */
 
 export function parseCsv(csvText, options = {}) {
@@ -73,10 +63,9 @@ export function parseCsv(csvText, options = {}) {
 
 /**
  * Rows of a CSV as arrays of trimmed cells. Unlike a plain split(','), quoted cells
- * may contain commas and line breaks. Blank lines are kept (no skipEmptyLines) because
- * the fixed row numbers used by the parsers below count them.
+ * may contain commas and line breaks.
  */
-function parseCsvRows(csvText) {
+export function parseCsvRows(csvText) {
     return parseCsv(csvText).data.map(row => row.map(cell => cell.trim()));
 }
 
@@ -84,31 +73,31 @@ function parseCsvRows(csvText) {
 
 export async function fetchCurrentSeasonMatches() {
     const csvText = await fetchCsvCached(SHEET_URLS.currentSeason);
-    return parseMatchesCsv(csvText, CURRENT_SEASON_LAYOUT);
+    return parseMatchesCsv(csvText);
 }
 
-function parseMatchesCsv(csvText, layout) {
-    const parsed  = parseCsv(csvText, { skipEmptyLines: true });
-    const rows    = parsed.data;
+function parseMatchesCsv(csvText) {
+    const rows    = parseCsvRows(csvText);
+    const { matchCols, matchRows } = locateSeasonSheet(rows);
     const matches = { upcoming: [], past: [], all: [] };
     const startOfToday = new Date().setHours(0, 0, 0, 0);
 
-    for (let colIdx = layout.matchCols.first; colIdx <= layout.matchCols.last; colIdx++) {
-        const opponent = rows[layout.rows.opponent]?.[colIdx]?.trim();
-        const date     = rows[layout.rows.date]?.[colIdx]?.trim();
-        const time     = rows[layout.rows.time]?.[colIdx]?.trim();
-        const stadium  = rows[layout.rows.stadium]?.[colIdx]?.trim();
-        const homeAway = rows[layout.rows.homeAway]?.[colIdx]?.trim().toLowerCase();
+    for (let colIdx = matchCols.first; colIdx <= matchCols.last; colIdx++) {
+        const opponent = rows[matchRows.opponent]?.[colIdx];
+        const date     = rows[matchRows.date]?.[colIdx];
+        const time     = rows[matchRows.time]?.[colIdx];
+        const stadium  = rows[matchRows.stadium]?.[colIdx];
+        const homeAway = rows[matchRows.homeAway]?.[colIdx].toLowerCase();
 
         if (!opponent || !date || !time || !stadium || !homeAway) continue;
 
         const isHome = homeAway === 'thuis';
         const title  = isHome ? `Dynamo Beirs vs ${opponent}` : `${opponent} vs Dynamo Beirs`;
-        const result = rows[layout.rows.result]?.[colIdx]?.trim().toLowerCase();
+        const result = rows[matchRows.result]?.[colIdx].toLowerCase();
 
-        const sponsorName = rows[layout.rows.sponsorName]?.[colIdx]?.trim();
-        const sponsorLogo = rows[layout.rows.sponsorLogo]?.[colIdx]?.trim();
-        const sponsorUrl  = rows[layout.rows.sponsorUrl]?.[colIdx]?.trim();
+        const sponsorName = rows[matchRows.sponsorName]?.[colIdx];
+        const sponsorLogo = rows[matchRows.sponsorLogo]?.[colIdx];
+        const sponsorUrl  = rows[matchRows.sponsorUrl]?.[colIdx];
         const hasSponsor  = sponsorName
             && !sponsorName.toLowerCase().includes('beschikbaar')
             && sponsorLogo && sponsorUrl && safeUrl(sponsorLogo) && safeUrl(sponsorUrl);
@@ -125,14 +114,14 @@ function parseMatchesCsv(csvText, layout) {
         };
 
         if (PLAYED_RESULTS.has(result)) {
-            const goalsScoredRaw   = rows[layout.rows.goalsFor]?.[colIdx]?.trim();
-            const goalsConcededRaw = rows[layout.rows.goalsAgainst]?.[colIdx]?.trim();
+            const goalsScoredRaw   = rows[matchRows.goalsFor]?.[colIdx];
+            const goalsConcededRaw = rows[matchRows.goalsAgainst]?.[colIdx];
             const goalsScored      = isHome ? goalsScoredRaw : goalsConcededRaw;
             const goalsConceded    = isHome ? goalsConcededRaw : goalsScoredRaw;
 
             match.score       = `${goalsScored}-${goalsConceded}`;
             match.result      = result;
-            match.goalscorers = parseGoalscorers(rows[layout.rows.goalscorers]?.[colIdx]?.trim());
+            match.goalscorers = parseGoalscorers(rows[matchRows.goalscorers]?.[colIdx]);
             matches.past.push(match);
         } else {
             // Any other text ("Afgelast", "Uitgesteld") is not a result: show it instead of
@@ -159,75 +148,88 @@ function parseMatchesCsv(csvText, layout) {
 
 /* Team Stats & Records */
 
-export async function fetchTeamSeasonStats() {
-    const csvText = await fetchCsvCached(SHEET_URLS.teamSeasonStats);
-    const rows    = parseCsvRows(csvText);
-    if (rows.length < 67) throw new Error('Insufficient rows in team season stats CSV');
+const toInt   = value => parseInt(value, 10) || 0;
+const toFloat = value => parseFloat(value) || 0;
 
-    const matchesPlayed = parseInt(rows[50][3]) || 0;
-    const wins          = parseInt(rows[51][3]) || 0;
+export async function fetchTeamSeasonStats() {
+    const get = readTotals(parseCsvRows(await fetchCsvCached(SHEET_URLS.teamSeasonStats)));
+
+    const matchesPlayed = toInt(get('M'));
+    const wins          = toInt(get('M+'));
 
     return {
         matchesPlayed,
         wins,
-        draws:                 parseInt(rows[52][3])  || 0,
-        losses:          Math.abs(parseInt(rows[53][3]))  || 0,
-        goalsScored:           parseInt(rows[54][3])  || 0,
-        goalsConceded:   Math.abs(parseInt(rows[55][3]))  || 0,
-        goalDifference:        parseInt(rows[56][3])  || 0,
-        points:                parseInt(rows[57][3])  || 0,
+        draws:                 toInt(get('M=')),
+        losses:                Math.abs(toInt(get('M-'))),
+        goalsScored:           toInt(get('D+')),
+        goalsConceded:         Math.abs(toInt(get('D-'))),
+        goalDifference:        toInt(get('D±')),
+        points:                toInt(get('PTN')),
         // The "%" row of the sheet is the share of points, not of matches won
         winRate:               matchesPlayed ? wins / matchesPlayed * 100 : 0,
-        goalsPerMatch:     parseFloat(rows[59][3])    || 0,
-        goalsConcededPerMatch: Math.abs(parseFloat(rows[60][3])) || 0,
-        cleanSheets:           parseInt(rows[61][3])  || 0,
-        cleanSheetsPerMatch:   parseFloat(rows[62][3]) || 0,
-        largestWinScore:       rows[63][3]             || '0-0',
-        largestWinOpponent:    rows[64][3]             || 'Unknown',
-        largestLossScore:      rows[65][3]             || '0-0',
-        largestLossOpponent:   rows[66][3]             || 'Unknown'
+        goalsPerMatch:         toFloat(get('D+/M')),
+        goalsConcededPerMatch: Math.abs(toFloat(get('D-/M'))),
+        cleanSheets:           toInt(get('🧱')),
+        cleanSheetsPerMatch:   toFloat(get('🧱/M')),
+        largestWinScore:       get('W')       || '0-0',
+        largestWinOpponent:    get('VS', 'W') || 'Unknown',
+        largestLossScore:      get('L')       || '0-0',
+        largestLossOpponent:   get('VS', 'L') || 'Unknown'
     };
 }
 
 export async function fetchTeamAllTimeStats() {
-    const csvText = await fetchCsvCached(SHEET_URLS.teamAllTime);
-    const rows    = parseCsvRows(csvText);
-    if (rows.length < 68) throw new Error('Insufficient rows in team all-time stats CSV');
+    const get = readTotals(parseCsvRows(await fetchCsvCached(SHEET_URLS.teamAllTime)));
 
     return {
-        matchesPlayed:            parseInt(rows[50][3])  || 0,
-        wins:                     parseInt(rows[51][3])  || 0,
-        draws:                    parseInt(rows[52][3])  || 0,
-        losses:             Math.abs(parseInt(rows[53][3]))  || 0,
-        goalsScored:              parseInt(rows[54][3])  || 0,
-        goalsConceded:      Math.abs(parseInt(rows[55][3]))  || 0,
-        goalDifference:           parseInt(rows[56][3])  || 0,
-        points:                   parseInt(rows[57][3])  || 0,
-        pointPercentage:      parseFloat(rows[58][3])    || 0,
-        goalsPerMatch:        parseFloat(rows[59][3])    || 0,
-        goalsConcededPerMatch: Math.abs(parseFloat(rows[60][3])) || 0,
-        cleanSheets:              parseInt(rows[61][3])  || 0,
-        cleanSheetsPerMatch:  parseFloat(rows[62][3])    || 0,
-        longestWinStreak:         parseInt(rows[63][3])  || 0,
-        longestUnbeatenRun:       parseInt(rows[64][3])  || 0,
-        differentGoalscorers:     parseInt(rows[67][3])  || 0
+        matchesPlayed:         toInt(get('M')),
+        wins:                  toInt(get('M+')),
+        draws:                 toInt(get('M=')),
+        losses:                Math.abs(toInt(get('M-'))),
+        goalsScored:           toInt(get('D+')),
+        goalsConceded:         Math.abs(toInt(get('D-'))),
+        goalDifference:        toInt(get('D±')),
+        points:                toInt(get('PTN')),
+        pointPercentage:       toFloat(get('%')),
+        goalsPerMatch:         toFloat(get('D+/M')),
+        goalsConcededPerMatch: Math.abs(toFloat(get('D-/M'))),
+        cleanSheets:           toInt(get('🧱')),
+        cleanSheetsPerMatch:   toFloat(get('🧱/M')),
+        longestWinStreak:      toInt(get('Langste Winstreak')),
+        longestUnbeatenRun:    toInt(get('Langste Ongeslagen reeks')),
+        differentGoalscorers:  toInt(get('Goalscorers'))
     };
 }
 
 export async function fetchSeasonRecords() {
-    const csvText = await fetchCsvCached(SHEET_URLS.seasonRecords);
-    const rows    = parseCsvRows(csvText);
-    if (rows.length < 18) throw new Error('Insufficient rows in season records CSV');
-
-    const recordRow = rows[17];
-    const seasonRow = rows[19];
+    const { cols, records, recordSeasons } = locateSeasonOverview(parseCsvRows(await fetchCsvCached(SHEET_URLS.seasonRecords)));
+    const record = label => ({ value: toInt(records[cols[label]]), season: recordSeasons[cols[label]] || 'Unknown' });
 
     return {
-        mostWins:           { value: parseInt(recordRow[3])  || 0, season: seasonRow[3]  || 'Unknown' },
-        mostGoals:          { value: parseInt(recordRow[6])  || 0, season: seasonRow[6]  || 'Unknown' },
-        bestGoalDifference: { value: parseInt(recordRow[8])  || 0, season: seasonRow[8]  || 'Unknown' },
-        mostCleanSheets:    { value: parseInt(recordRow[13]) || 0, season: seasonRow[13] || 'Unknown' }
+        mostWins:           record('M+'),
+        mostGoals:          record('D+'),
+        bestGoalDifference: record('D+/-'),
+        mostCleanSheets:    record('CS')
     };
+}
+
+/** One entry per season, oldest first, for the graphs on the archive page. */
+export async function fetchSeasonOverview() {
+    const { cols, labelCol, seasons } = locateSeasonOverview(parseCsvRows(await fetchCsvCached(SHEET_URLS.seasonRecords)));
+    const round = value => parseFloat(toFloat(value).toFixed(2));
+
+    return seasons.map(row => ({
+        seasonLabel: row[labelCol].replace(/[="]/g, '').trim(),
+        matches:     toInt(row[cols['M']]),
+        winst:       toInt(row[cols['M+']]),
+        gelijk:      toInt(row[cols['M=']]),
+        verlies:     Math.abs(toInt(row[cols['M-']])),
+        totalVoor:   toInt(row[cols['D+']]),
+        totalTegen:  Math.abs(toInt(row[cols['D-']])),
+        avgVoor:     round(row[cols['D+/M']]),
+        avgTegen:    Math.abs(round(row[cols['D-/M']])),
+    }));
 }
 
 /* Players */
@@ -236,15 +238,13 @@ export async function fetchSeasonPlayers(detailed = false) {
     const csvText = await fetchCsvCached(SHEET_URLS.currentSeason);
     const rows    = parseCsvRows(csvText);
     const players = [];
+    const { playerRows, playerCols } = locateSeasonSheet(rows);
 
-    for (let i = 4; i < Math.min(rows.length, 50); i++) {
-        const row  = rows[i];
-        if (row.length < 31) continue;
-
-        const name         = row[1];
-        const positionCode = row[3];
-        const goals        = parseInt(row[29], 10);
-        const matches      = parseInt(row[30], 10);
+    for (const row of rows.slice(playerRows.first, playerRows.last + 1)) {
+        const name         = row[playerCols.name];
+        const positionCode = row[playerCols.position] || '';
+        const goals        = parseInt(row[playerCols.goals], 10);
+        const matches      = parseInt(row[playerCols.matches], 10);
 
         if (!name || name === '/' || name === '\\' || TITLE_ROWS.has(name.toLowerCase())) continue;
 
@@ -254,16 +254,16 @@ export async function fetchSeasonPlayers(detailed = false) {
         const playerObj = { name, position, goals, matches };
 
         if (detailed) {
-            const nationalityCode = row[2];
+            const nationalityCode = row[playerCols.nationality];
             const nationality     = NATIONALITY_MAP[nationalityCode?.toUpperCase()]
                 || { name: 'Unknown', flagSrc: '../img/icons/flags/belgium.svg' };
 
             playerObj.nationality     = nationality.name;
             playerObj.flagSrc         = nationality.flagSrc;
             playerObj.gamesThisSeason = matches;
-            playerObj.gamesTotal      = parseInt(row[40], 10) || 0;
+            playerObj.gamesTotal      = parseInt(row[playerCols.allTimeMatches], 10) || 0;
             playerObj.goalsThisSeason = goals;
-            playerObj.goalsTotal      = parseInt(row[39], 10) || 0;
+            playerObj.goalsTotal      = parseInt(row[playerCols.allTimeGoals], 10) || 0;
         }
 
         players.push(playerObj);
@@ -295,7 +295,8 @@ export async function fetchBirthdayNames() {
         const [day, month] = (cell || '').split('/').map(Number);
         return day === today.getDate() && month === today.getMonth() + 1;
     };
-    return new Set(rows.filter(row => row[1] && isToday(row[36])).map(row => row[1]));
+    const { name, birthday } = locateSeasonSheet(rows).playerCols;
+    return new Set(rows.filter(row => row[name] && isToday(row[birthday])).map(row => row[name]));
 }
 
 export async function fetchAllTimePlayers() {
@@ -303,14 +304,14 @@ export async function fetchAllTimePlayers() {
     const rows    = parseCsvRows(csvText);
     const players = [];
 
-    // Guest players (at the bottom of the sheet) have no position, so they are skipped below
-    for (const row of rows) {
-        if (row.length < 7) continue;
+    const cols    = locateAllTimePlayers(rows);
 
-        const name         = row[1];
-        const positionCode = row[2];
-        const goals        = parseInt(row[4], 10);
-        const matches      = parseInt(row[5], 10);
+    // Guest players (at the bottom of the sheet) have no position, so they are skipped below
+    for (const row of rows.slice(cols.row + 1)) {
+        const name         = row[cols.name];
+        const positionCode = row[cols.position];
+        const goals        = parseInt(row[cols.goals], 10);
+        const matches      = parseInt(row[cols.matches], 10);
 
         if (!name || TITLE_ROWS.has(name.toLowerCase())) continue;
         const position = POSITION_CODE_MAP[positionCode];
@@ -325,20 +326,22 @@ export async function fetchAllTimePlayers() {
 
 export async function fetchAllMatches() {
     const csvText = await fetchCsvCached(SHEET_URLS.searchAll);
-    const parsed  = parseCsv(csvText, { skipEmptyLines: true });
-    const rows    = parsed.data;
+    const rows    = parseCsvRows(csvText);
     const matches = [];
     const now     = new Date();
 
-    for (let i = 2; i < rows.length; i++) {
-        const opponent      = rows[i][1]?.trim();
-        const dateRaw       = rows[i][4]?.trim();
-        const time          = rows[i][5]?.trim();
-        const stadium       = rows[i][6]?.trim();
-        const homeAwayRaw   = rows[i][7]?.trim();
-        const goalsScored   = rows[i][8]?.trim();
-        const goalsConceded = rows[i][9]?.trim();
-        const goalscorersRaw = rows[i][10]?.trim();
+    const { row: header, cols } = locateHeader(rows,
+        ['Tegenstander', 'Datum', 'Tijd', 'Stadion', 'Home/Away', 'D +', 'D -', 'Doelpuntenmakers']);
+
+    for (const row of rows.slice(header + 1)) {
+        const opponent       = row[cols['Tegenstander']];
+        const dateRaw        = row[cols['Datum']];
+        const time           = row[cols['Tijd']];
+        const stadium        = row[cols['Stadion']];
+        const homeAwayRaw    = row[cols['Home/Away']];
+        const goalsScored    = row[cols['D +']];
+        const goalsConceded  = row[cols['D -']];
+        const goalscorersRaw = row[cols['Doelpuntenmakers']];
 
         if (!opponent || !dateRaw || goalsScored === undefined || goalsConceded === undefined) continue;
 

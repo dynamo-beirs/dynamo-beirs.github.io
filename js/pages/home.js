@@ -7,6 +7,7 @@
 
 /* Imports */
 
+import { makeButton } from '../core/a11y.js';
 import { FootballLoader } from '../components/loader.js';
 import { animateOnScroll, setupSmoothScrolling } from '../core/animations.js';
 import { initCountdown, setCountdownData } from '../components/countdown.js';
@@ -144,6 +145,7 @@ function setupStatCardInteractions() {
 
     const pastMatches = currentSeasonData.past;
     const cards = document.querySelectorAll('.stat-card');
+    cards.forEach(card => makeButton(card, { opensDialog: true }));
 
     // Helper to get opponent name
     const getOpponent = (match) => match.isHome ? match.title.split(' vs ')[1] : match.title.split(' vs ')[0];
@@ -294,12 +296,15 @@ function initCarousel() {
     const totalSlides   = slides.length;
     let isTransitioning = false;
     let autoPlayInterval;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     // Clone first and last slide for seamless infinite loop
     const firstClone = slides[0].cloneNode(true);
     const lastClone  = slides[totalSlides - 1].cloneNode(true);
-    firstClone.classList.add('clone');
-    lastClone.classList.add('clone');
+    [firstClone, lastClone].forEach(clone => {
+        clone.classList.add('clone');
+        clone.setAttribute('aria-hidden', 'true');
+    });
 
     carousel.appendChild(firstClone);
     carousel.insertBefore(lastClone, carousel.firstChild);
@@ -312,8 +317,9 @@ function initCarousel() {
     slides.forEach((_, i) => {
         const dot = document.createElement('div');
         dot.classList.add('dot');
+        makeButton(dot, { label: `Foto ${i + 1} van ${totalSlides}` });
         if (i === 0) dot.classList.add('active');
-        dot.addEventListener('click', () => goToSlide(i));
+        dot.addEventListener('click', () => { goToSlide(i); resetAutoPlay(); });
         dotsCont.appendChild(dot);
     });
 
@@ -330,11 +336,16 @@ function initCarousel() {
     }
 
     function updateDots() {
-        dots.forEach((d, i) => d.classList.toggle('active', i === currentIndex));
+        const shown = (currentIndex + totalSlides) % totalSlides;   // the clones at both ends count too
+        dots.forEach((d, i) => {
+            d.classList.toggle('active', i === shown);
+            d.setAttribute('aria-current', i === shown);
+        });
     }
 
     function goToSlide(index) {
-        if (isTransitioning) return;
+        // The current photo again gives no transition, so nothing would unlock the carousel
+        if (isTransitioning || index === currentIndex) return;
         isTransitioning = true;
         currentIndex = index;
         setTransition(true);
@@ -363,6 +374,8 @@ function initCarousel() {
     // Auto-play controls (always clear first so intervals can never stack)
     function startAutoPlay() {
         clearInterval(autoPlayInterval);
+        // Not while someone uses the controls with the keyboard or prefers less motion
+        if (reducedMotion.matches || container.querySelector(':focus-visible')) return;
         autoPlayInterval = setInterval(() => goToSlide(currentIndex + 1), 4000);
     }
     function resetAutoPlay() { startAutoPlay(); }
@@ -449,6 +462,9 @@ function initCarousel() {
         else                        prevSlide();
         resetAutoPlay();
     });
+
+    container.addEventListener('focusin', startAutoPlay);
+    container.addEventListener('focusout', () => requestAnimationFrame(startAutoPlay));
 
     // Pause autoplay on hover
     container.addEventListener('mouseenter', () => clearInterval(autoPlayInterval));

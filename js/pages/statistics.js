@@ -8,9 +8,10 @@
 
 /* Imports */
 
+import { makeButton } from '../core/a11y.js';
 import { animateOnScroll } from '../core/animations.js';
 import { debounce, escapeHtml, getOpponent, formatName, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
-import { PLAYER_TABLE_HEADER_HTML, sliceForTable, buildPlayerRow, appendTableToggle, bindSortableHeaders } from '../components/player-table.js';
+import { PLAYER_TABLE_HEADER_HTML, sliceForTable, buildPlayerRow, appendTableToggle, bindSortableHeaders, setTableRole } from '../components/player-table.js';
 import { fetchTeamSeasonStats, fetchTeamAllTimeStats, fetchSeasonRecords, fetchSeasonPlayers, fetchAllTimePlayers, fetchCurrentSeasonMatches, fetchAllMatches } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
 import { initDropdown, bindDropdownClose } from '../components/dropdown.js';
@@ -270,7 +271,8 @@ function renderPlayerTable(players, listSelector, rowClass, sortBy, tableSelecto
     const sorted        = sortPlayers(players, sortBy);
     const listClassName = listSelector.replace('.', '');
 
-    container.innerHTML = `${PLAYER_TABLE_HEADER_HTML}<div class="${listClassName}"></div>`;
+    setTableRole(container);
+    container.innerHTML = `${PLAYER_TABLE_HEADER_HTML}<div class="${listClassName}" role="rowgroup"></div>`;
     const newList = container.querySelector(listSelector);
 
     const visiblePlayers = sliceForTable(sorted, tableId, 10);
@@ -323,6 +325,7 @@ function setupSeasonStatCards() {
     const past  = currentSeasonData?.past ?? [];
     const cards = document.querySelectorAll('#team-season-grid .stat-card');
     if (!cards.length) return;
+    cards.forEach(card => makeButton(card, { opensDialog: true }));
 
     // 0 — Wedstrijden
     cards[0]?.addEventListener('click', () => {
@@ -415,6 +418,7 @@ function setupAllTimeStatCards() {
     const past  = allMatchesData.filter(m => m.result && m.score);
     const cards = document.querySelectorAll('#team-alltime-performance-grid .stat-card');
     if (!cards.length) return;
+    cards.forEach(card => makeButton(card, { opensDialog: true }));
 
     // Helper: Haalt het jaar uit "DD-MM-YYYY" en plakt dit achter de displayDate ("12 mei" -> "12 mei 2023")
     const getFullDate = (m) => {

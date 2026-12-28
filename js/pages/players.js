@@ -8,6 +8,7 @@
 
 /* Imports */
 
+import { makeButton } from '../core/a11y.js';
 import { animateOnScroll, animatePlayerCards } from '../core/animations.js';
 import { escapeHtml, POSITION_LABEL_MAP } from '../core/helpers.js';
 import { fetchSeasonPlayers, fetchBirthdayNames } from '../services/data-service.js';
@@ -103,6 +104,7 @@ function renderPlayerCards(players) {
         card.className = 'player-card';
         card.setAttribute('data-position', player.position);
         card.style.cursor = 'pointer';
+        makeButton(card, { label: `${player.name}, ${POSITION_LABEL_MAP[player.position]}`, opensDialog: true });
 
         card.innerHTML = `
             <div class="player-info">
@@ -148,11 +150,15 @@ function initFilters() {
     const buttons = DOM.filterButtons;
 
     buttons.forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.classList.contains('active'));
         btn.addEventListener('click', () => {
             const pos = btn.getAttribute('data-position');
             currentFilter = pos;
 
-            buttons.forEach(b => b.classList.toggle('active', b === btn));
+            buttons.forEach(b => {
+                b.classList.toggle('active', b === btn);
+                b.setAttribute('aria-pressed', b === btn);
+            });
             setPositionTheme(pos);
             filterPlayers(pos);
 

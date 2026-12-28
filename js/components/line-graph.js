@@ -89,6 +89,15 @@ export class LineGraph {
         }
     }
 
+    /** The numbers as text, for screen readers: "Titel. '21-'22: 19, '22-'23: 18" */
+    describe() {
+        const list = points => points.map(p => `${p.label}: ${p.value}`).join(', ');
+        const text = this.isMultiLine
+            ? Object.entries(this.options.data).map(([key, set]) => `${set.label ?? key}: ${list(set.points)}`).join('. ')
+            : list(this.options.data);
+        return `${this.options.title}. ${text}`;
+    }
+
     /* SVG Construction */
 
     buildSVG() {
@@ -275,7 +284,7 @@ export class LineGraph {
 
         this.container.innerHTML = `
             <div class="comparison-graph-container">
-                <svg class="mainSVG" viewBox="0 0 800 460" preserveAspectRatio="xMidYMid meet">
+                <svg class="mainSVG" role="img" aria-label="${escapeHtml(this.describe())}" viewBox="0 0 800 460" preserveAspectRatio="xMidYMid meet">
                     <defs>
                         <filter id="glow-${this.uid}" x="-100%" y="-100%" width="350%" height="350%" color-interpolation-filters="sRGB">
                             <feGaussianBlur stdDeviation="5" result="coloredBlur" />

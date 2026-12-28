@@ -102,6 +102,12 @@ body.player-alltime {
     box-shadow: var(--shadow-medium);
 }
 
+/* The checkbox itself is invisible: show the focus on the track */
+.toggle-track:has(.checkbox:focus-visible) {
+    outline: 3px solid var(--dark-blue);
+    outline-offset: 3px;
+}
+
 .checkbox {
     position: absolute;
     width: 100%;

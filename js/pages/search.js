@@ -141,35 +141,60 @@ function initSearch() {
         renderSearchResults(filtered);
     };
 
+    /* Suggestions: the arrow keys move through the list, Enter chooses, Escape closes */
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', autocomplete.id);
+    input.setAttribute('autocomplete', 'off');
+    autocomplete.setAttribute('role', 'listbox');
+    autocomplete.setAttribute('aria-label', 'Tegenstanders');
+
+    const items = () => [...autocomplete.children];
+
+    const setActive = (active) => {
+        items().forEach(li => {
+            li.classList.toggle('active', li === active);
+            li.setAttribute('aria-selected', li === active);
+        });
+        if (active) input.setAttribute('aria-activedescendant', active.id);
+        else input.removeAttribute('aria-activedescendant');
+        active?.scrollIntoView({ block: 'nearest' });
+    };
+
+    const closeAutocomplete = () => {
+        autocomplete.innerHTML     = '';
+        autocomplete.style.display = 'none';
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+    };
+    closeAutocomplete();
+
     const renderAutocomplete = (query) => {
-        autocomplete.innerHTML = '';
-        if (!window.allMatches || query.length < 1) {
-            autocomplete.style.display = 'none';
-            return;
-        }
+        closeAutocomplete();
+        if (!window.allMatches || query.length < 1) return;
 
         const unique = [...new Set(window.allMatches.map(m => m.opponent))];
         const hits   = unique.filter(o => o.toLowerCase().includes(query.toLowerCase())).slice(0, 5);
 
-        if (hits.length === 0) {
-            autocomplete.style.display = 'none';
-            return;
-        }
+        if (hits.length === 0) return;
 
-        hits.forEach(opponent => {
+        hits.forEach((opponent, i) => {
             const li       = document.createElement('li');
             li.textContent = opponent;
             li.className   = 'autocomplete-item';
+            li.id          = `autocomplete-${i}`;
+            li.setAttribute('role', 'option');
+            li.setAttribute('aria-selected', 'false');
             li.addEventListener('click', () => {
-                input.value                = opponent;
-                autocomplete.innerHTML     = '';
-                autocomplete.style.display = 'none';
+                input.value = opponent;
+                closeAutocomplete();
                 performSearch(opponent);
             });
             autocomplete.appendChild(li);
         });
 
         autocomplete.style.display = 'block';
+        input.setAttribute('aria-expanded', 'true');
     };
 
     input.addEventListener('input', (e) => {
@@ -178,19 +203,25 @@ function initSearch() {
         performSearch(query);
     });
 
-    input.addEventListener('keypress', (e) => {
+    input.addEventListener('keydown', (e) => {
+        const list  = items();
+        const index = list.findIndex(li => li.classList.contains('active'));
+
         if (e.key === 'Enter') {
+            if (index !== -1) { list[index].click(); return; }
             performSearch(input.value.trim());
-            autocomplete.innerHTML     = '';
-            autocomplete.style.display = 'none';
+            closeAutocomplete();
+        } else if (e.key === 'Escape' || e.key === 'Tab') {
+            closeAutocomplete();
+        } else if (list.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            const step = e.key === 'ArrowDown' ? index + 1 : (index === -1 ? list.length : index) - 1;
+            setActive(list[(step + list.length) % list.length]);
         }
     });
 
     document.addEventListener('click', (e) => {
-        if (!input.contains(e.target) && !autocomplete.contains(e.target)) {
-            autocomplete.innerHTML     = '';
-            autocomplete.style.display = 'none';
-        }
+        if (!input.contains(e.target) && !autocomplete.contains(e.target)) closeAutocomplete();
     });
 
     if (wrapper) wrapper.addEventListener('click', () => input.focus());

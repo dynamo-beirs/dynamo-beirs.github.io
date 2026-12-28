@@ -5,6 +5,7 @@
  * and binding click handlers to open the match modal.
  */
 
+import { makeButton, matchLabel } from '../core/a11y.js';
 import { escapeHtml, resultToClass, resultToIcon } from '../core/helpers.js';
 
 /* Card HTML Builder */
@@ -81,6 +82,10 @@ export function animateMatchCards(
 
 export function bindMatchCardClicks(selector, isUpcoming = null) {
     document.querySelectorAll(selector).forEach(card => {
+        const data = card.getAttribute('data-match-data');
+        const showSeason = Boolean(card.querySelector('.match-season'));
+        if (data) makeButton(card, { label: matchLabel(JSON.parse(data), { showSeason }), opensDialog: true });
+
         card.addEventListener('click', () => {
             const raw = card.getAttribute('data-match-data');
             if (!raw) return;

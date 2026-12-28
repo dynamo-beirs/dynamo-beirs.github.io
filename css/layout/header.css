@@ -177,8 +177,10 @@ body {
     border-color: var(--dynamo-red);
 }
 
-.nav-link:focus {
-    outline: none;
+/* Scrolled away, but someone tabs into it */
+.header.header-hidden:has(:focus-visible) {
+    opacity: 1;
+    transform: translateX(-50%);
 }
 
 .nav-link.search-link {

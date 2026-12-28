@@ -5,7 +5,8 @@
  * of win/draw/loss icons. Now clickable to open the match modal.
  */
 
-import {resultToIcon} from "../core/helpers.js";
+import { makeButton, matchLabel } from '../core/a11y.js';
+import { resultToIcon } from '../core/helpers.js';
 
 export function renderForm(formMatches) {
     const formResults = document.getElementById('form-results');
@@ -23,6 +24,8 @@ export function renderForm(formMatches) {
         span.className = `form-result ${cls}`;
         span.innerHTML = `<i class="${iconClass}"></i>`;
         span.setAttribute('data-tooltip', `${match.title} (${match.score})`);
+
+        makeButton(span, { label: matchLabel(match), opensDialog: true });
 
         // Bind the modal click event
         span.addEventListener('click', () => {

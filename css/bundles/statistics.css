@@ -960,18 +960,16 @@ body {
     will-change: transform;
 }
 
-.scroll-progress-bar::after {
+/* The ball is not a child of the bar: the bar is scaled, the ball only moves.
+   This full-width layer slides along with the ball at its right edge. */
+.scroll-progress-container::after {
     content: '';
     position: absolute;
-    top: 50%;
-    right: 0;
-    width: 13px;
-    height: 13px;
-    background-image: url('../../img/icons/white-football-icon.png');
-    background-size: contain;
-    background-repeat: no-repeat;
-    transform: translateY(-50%);
-    z-index: 1;
+    inset: 0;
+    background: url('../../img/icons/white-football-icon.png') no-repeat right center / 13px 13px;
+    opacity: calc(var(--scroll-progress, 0) * 1000);
+    transform: translateX(max(13px - 100%, (var(--scroll-progress, 0) - 1) * 100%));
+    transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .dynamo-logo path {
@@ -1160,6 +1158,7 @@ body {
     .header,
     .nav-link,
     .scroll-progress-bar,
+    .scroll-progress-container::after,
     .mobile-menu-toggle span,
     .nav-links {
         transition: none;

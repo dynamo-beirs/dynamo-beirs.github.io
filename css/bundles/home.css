@@ -960,18 +960,16 @@ body {
     will-change: transform;
 }
 
-.scroll-progress-bar::after {
+/* The ball is not a child of the bar: the bar is scaled, the ball only moves.
+   This full-width layer slides along with the ball at its right edge. */
+.scroll-progress-container::after {
     content: '';
     position: absolute;
-    top: 50%;
-    right: 0;
-    width: 13px;
-    height: 13px;
-    background-image: url('../../img/icons/white-football-icon.png');
-    background-size: contain;
-    background-repeat: no-repeat;
-    transform: translateY(-50%);
-    z-index: 1;
+    inset: 0;
+    background: url('../../img/icons/white-football-icon.png') no-repeat right center / 13px 13px;
+    opacity: calc(var(--scroll-progress, 0) * 1000);
+    transform: translateX(max(13px - 100%, (var(--scroll-progress, 0) - 1) * 100%));
+    transition: transform var(--dur-fast) var(--ease-out);
 }
 
 .dynamo-logo path {
@@ -1093,6 +1091,23 @@ body {
         display: none;
     }
 
+    /* iOS 26 blurs the top of the screen, which also hit the navigation pill.
+       Safari drops that blur when a solid full-width strip over 10px sits at
+       the very top. Same colour as the page background. */
+    @supports (-webkit-touch-callout: none) {
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 11px;
+            background-color: var(--off-white);
+            pointer-events: none;
+            z-index: calc(var(--z-header) - 1);
+        }
+    }
+
     .nav-container {
         align-items: center;
         justify-content: space-between;
@@ -1160,6 +1175,7 @@ body {
     .header,
     .nav-link,
     .scroll-progress-bar,
+    .scroll-progress-container::after,
     .mobile-menu-toggle span,
     .nav-links {
         transition: none;

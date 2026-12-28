@@ -34,8 +34,8 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
 /* Filter Buttons */
 .filter-btn[data-position="all"] { --btn-color: var(--medium-gray); }
 .filter-btn[data-position="goalkeeper"] { --btn-color: var(--dark-blue); }
-.filter-btn[data-position="defender"] { --btn-color: var(--dark-green-text); }
-.filter-btn[data-position="midfielder"] { --btn-color: var(--dark-yellow-text); }
+.filter-btn[data-position="defender"] { --btn-color: var(--dark-green); }
+.filter-btn[data-position="midfielder"] { --btn-color: var(--dark-yellow); }
 .filter-btn[data-position="attacker"] { --btn-color: var(--dynamo-red); }
 
 .filter-btn {
@@ -144,8 +144,8 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
 }
 
 .player-card[data-position="goalkeeper"] .player-position { color: var(--dark-blue); }
-.player-card[data-position="defender"] .player-position { color: var(--dark-green-text); }
-.player-card[data-position="midfielder"] .player-position { color: var(--dark-yellow-text); }
+.player-card[data-position="defender"] .player-position { color: var(--dark-green); }
+.player-card[data-position="midfielder"] .player-position { color: var(--dark-yellow); }
 .player-card[data-position="attacker"] .player-position { color: var(--dynamo-red); }
 
 .player-nationality {

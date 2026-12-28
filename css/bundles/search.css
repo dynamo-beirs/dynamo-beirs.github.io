@@ -128,12 +128,6 @@
     --dusty-blue:    #7B96B7;
     --dark-blue:     #3D5A80;
 
-    /* Darker variants for TEXT on a light background (WCAG contrast 4.5:1) */
-    --dark-yellow-text: #8F6A1F;
-    --dark-green-text:  #4A7344;
-    --dusty-blue-text:  #54708F;
-    --muted-text:       #6F6F6F;
-
     /* Neutrals */
     --dark-gray:   #333;
     --medium-gray: #666;
@@ -585,7 +579,7 @@ input, button, textarea, select {
 }
 
 .btn-toggle-table {
-    --toggle-color: var(--dark-green-text);
+    --toggle-color: var(--dark-green);
     display: flex;
     align-items: center;
     gap: 0.5rem;

@@ -93,23 +93,27 @@ async function loadStats() {
     document.querySelectorAll('.toggle-label').forEach(l => l.style.pointerEvents = 'none');
 
     try {
-        const [sStats, atStats, records, sPlayers, atPlayers] = await Promise.all([
+        // Same sheet as the season players, so this costs no extra request
+        const seasonMatches = fetchCurrentSeasonMatches();
+
+        const [sStats, atStats, records, sPlayers, atPlayers, season] = await Promise.all([
             fetchTeamSeasonStats(),
             fetchTeamAllTimeStats(),
             fetchSeasonRecords(),
             fetchSeasonPlayers(),
-            fetchAllTimePlayers()
+            fetchAllTimePlayers(),
+            // Only used in the titles: without it they just show no season
+            seasonMatches.then(m => m.season, () => null)
         ]);
 
-        const season   = "'25-'26";
         const setTitle = (id, text) => {
             const el = document.getElementById(id);
-            if (el) el.innerHTML = text;
+            if (el) el.textContent = season ? `${text} ${season}` : text;
         };
 
-        setTitle('team-season-title',        `Seizoensoverzicht ${season}`);
-        setTitle('detailed-team-stats-title', `Teamstatistieken ${season}`);
-        setTitle('player-season-title', `Spelersstatistieken ${season}`);
+        setTitle('team-season-title',        'Seizoensoverzicht');
+        setTitle('detailed-team-stats-title', 'Teamstatistieken');
+        setTitle('player-season-title', 'Spelersstatistieken');
 
         teamSeasonStats  = sStats;
         teamAllTimeStats = atStats;
@@ -125,7 +129,7 @@ async function loadStats() {
         // Fetch match data for stat-card modals independently — a failure here
         // must never break the main page load.
         Promise.allSettled([
-            fetchCurrentSeasonMatches(),
+            seasonMatches,
             fetchAllMatches()
         ]).then(([csResult, allResult]) => {
             if (csResult.status === 'fulfilled') currentSeasonData = csResult.value;

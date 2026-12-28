@@ -69,15 +69,6 @@ export function parseCsv(csvText, options = {}) {
     return window.Papa.parse(csvText, { delimiter: ',', ...options });
 }
 
-/**
- * Rows of a CSV as arrays of trimmed cells. Unlike a plain split(','), quoted cells
- * may contain commas and line breaks. Blank lines are kept (no skipEmptyLines) because
- * the fixed row numbers used by the parsers below count them.
- */
-function parseCsvRows(csvText) {
-    return parseCsv(csvText).data.map(row => row.map(cell => cell.trim()));
-}
-
 /* Current Season Matches */
 
 export async function fetchCurrentSeasonMatches() {
@@ -152,7 +143,7 @@ function parseMatchesCsv(csvText, layout) {
 
 export async function fetchTeamSeasonStats() {
     const csvText = await fetchCsvCached(SHEET_URLS.teamSeasonStats);
-    const rows    = parseCsvRows(csvText);
+    const rows    = csvText.split('\n').map(row => row.split(',').map(c => c.trim().replace(/"/g, '')));
     if (rows.length < 67) throw new Error('Insufficient rows in team season stats CSV');
 
     return {
@@ -178,7 +169,7 @@ export async function fetchTeamSeasonStats() {
 
 export async function fetchTeamAllTimeStats() {
     const csvText = await fetchCsvCached(SHEET_URLS.teamAllTime);
-    const rows    = parseCsvRows(csvText);
+    const rows    = csvText.split('\n').map(row => row.split(',').map(c => c.trim().replace(/"/g, '')));
     if (rows.length < 68) throw new Error('Insufficient rows in team all-time stats CSV');
 
     return {
@@ -203,7 +194,7 @@ export async function fetchTeamAllTimeStats() {
 
 export async function fetchSeasonRecords() {
     const csvText = await fetchCsvCached(SHEET_URLS.seasonRecords);
-    const rows    = parseCsvRows(csvText);
+    const rows    = csvText.split('\n').map(row => row.split(',').map(c => c.trim().replace(/"/g, '')));
     if (rows.length < 18) throw new Error('Insufficient rows in season records CSV');
 
     const recordRow = rows[17];
@@ -221,7 +212,7 @@ export async function fetchSeasonRecords() {
 
 export async function fetchSeasonPlayers(detailed = false) {
     const csvText = await fetchCsvCached(SHEET_URLS.currentSeason);
-    const rows    = parseCsvRows(csvText);
+    const rows    = csvText.split('\n').map(row => row.split(',').map(c => c.trim().replace(/"/g, '')));
     const players = [];
 
     const today    = new Date();
@@ -276,7 +267,7 @@ export async function fetchSeasonPlayers(detailed = false) {
 
 export async function fetchAllTimePlayers() {
     const csvText = await fetchCsvCached(SHEET_URLS.allTimePlayers);
-    const rows    = parseCsvRows(csvText);
+    const rows    = csvText.split('\n').map(row => row.split(',').map(c => c.trim().replace(/"/g, '')));
     const players = [];
 
     for (let i = 0; i < Math.min(rows.length, 57); i++) {
@@ -332,10 +323,6 @@ export async function fetchAllMatches() {
         const isHome = homeAwayRaw?.toLowerCase() === 'thuis';
         const s = parseInt(goalsScored), c = parseInt(goalsConceded);
 
-        // No numeric score = not played (postponed, cancelled, not filled in yet).
-        // Counting it as a draw would distort the form and the statistics.
-        if (isNaN(s) || isNaN(c)) continue;
-
         matches.push({
             title:        isHome ? `Dynamo Beirs vs ${opponent}` : `${opponent} vs Dynamo Beirs`,
             opponent,
@@ -344,7 +331,7 @@ export async function fetchAllMatches() {
             stadium:      stadium || 'Onbekend stadion',
             isHome,
             score:        isHome ? `${goalsScored}-${goalsConceded}` : `${goalsConceded}-${goalsScored}`,
-            result:       s > c ? 'winst' : s === c ? 'gelijk' : 'verlies',
+            result:       isNaN(s) || isNaN(c) ? 'gelijk' : (s > c ? 'winst' : s === c ? 'gelijk' : 'verlies'),
             goalscorers:  parseGoalscorers(goalscorersRaw)
         });
     }

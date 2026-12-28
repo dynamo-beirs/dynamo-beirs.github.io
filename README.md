@@ -1,191 +1,88 @@
 # Dynamo Beirs – Official Website
 
-Welcome to the official website of **Dynamo Beirs**, a Belgian football club based in Beerse. The site showcases match results, upcoming fixtures, player statistics, and season archives in a responsive, modular, no-build-tool architecture.
+The website of **Dynamo Beirs**, a Belgian football club based in Beerse: fixtures, results, player statistics and season archives.
 
-## Live Website
+Live: [https://dynamo-beirs.github.io/](https://dynamo-beirs.github.io/)
 
-[https://dynamo-beirs.github.io/](https://dynamo-beirs.github.io/)
-
----
-
-## Tech Stack
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Markup | Vanilla HTML5 (modular partials) |
-| Styling | Vanilla CSS3 (custom properties, CSS Grid, Flexbox) |
-| Scripting | Vanilla JavaScript (ES Modules) |
-| Animations | [GSAP](https://gsap.com/) + Draggable + MotionPathPlugin |
-| Data | Google Sheets → CSV via PapaParse |
-| Fonts | Google Fonts – Poppins |
-| Icons | Font Awesome 6.5 |
+| Pages | HTML, CSS and JavaScript (ES modules), no framework and nothing to install |
+| Charts | [GSAP](https://gsap.com/) with Draggable and MotionPathPlugin (archive page only) |
+| Data | Google Sheets, published as CSV and read with PapaParse |
+| Fonts and icons | Poppins and a Font Awesome selection, served from `fonts/` |
 | Analytics | Google Analytics 4 |
-| Hosting | GitHub Pages |
-
----
-
-## Project Structure
-
-```
-dynamo/
-├── 404.html                        # Custom 404 error page
-├── index.html                      # Homepage
-│
-├── assets/
-│   └── pdf/
-│       └── Matchbalsponsor.pdf     # Match ball sponsor brochure
-│
-├── css/
-│   ├── base/
-│   │   ├── reset.css               # Browser reset / normalise
-│   │   └── tokens.css              # Design tokens (colours, spacing, typography, breakpoints)
-│   │
-│   ├── core/
-│   │   ├── animations.css          # Scroll-reveal & entrance animation classes
-│   │   └── helpers.css             # Utility classes, hover targets, visibility toggles
-│   │
-│   ├── layout/
-│   │   ├── header.css              # Floating nav bar, mobile menu, scroll progress bar
-│   │   └── footer.css              # Footer layout, social icons, brand logo
-│   │
-│   ├── components/
-│   │   ├── countdown.css           # Next match countdown timer
-│   │   ├── dropdown.css            # Custom select / season picker
-│   │   ├── form-strip.css          # Team form display (last 5 results)
-│   │   ├── line-graph.css          # SVG line graph for statistics
-│   │   ├── loader.css              # Animated football loader
-│   │   ├── match-card.css          # Match result / fixture card
-│   │   ├── player-table.css        # Top scorers & player stats table
-│   │   ├── result-icon.css         # Win / draw / loss badge icon
-│   │   ├── search-input.css        # Search bar input field
-│   │   ├── section-header.css      # Reusable section title with underline accent
-│   │   ├── sort-controls.css       # Sort / filter control bar
-│   │   ├── stat-card.css           # Statistic summary card
-│   │   ├── ticker.css              # Scrolling news/info ticker
-│   │   └── modals/
-│   │       ├── modal-base.css      # Shared modal overlay & transitions
-│   │       ├── match-modal.css     # Match detail modal styles
-│   │       └── player-modal.css    # Player profile modal styles
-│   │
-│   └── pages/
-│       ├── 404.css
-│       ├── archive.css
-│       ├── home.css
-│       ├── matches.css
-│       ├── players.css
-│       ├── search.css
-│       └── statistics.css
-│
-├── html/
-│   ├── archive.html                # Season archive page
-│   ├── matches.html                # Fixtures & results page
-│   ├── players.html                # Squad & player stats page
-│   ├── search.html                 # Match history search page
-│   ├── statistics.html             # Club statistics page
-│   │
-│   ├── layout/
-│   │   ├── header.html             # Header partial (loaded by header.js)
-│   │   └── footer.html             # Footer partial (loaded by footer.js)
-│   │
-│   └── components/
-│       └── modals/
-│           ├── match-modal.html    # Match detail modal markup
-│           └── player-modal.html   # Player profile modal markup
-│
-├── img/
-│   ├── carousel/                   # Homepage photo carousel (1–7.jpg)
-│   ├── icons/
-│   │   ├── birthday/               # Birthday overlay icons (confetti, crown, garland)
-│   │   ├── flags/                  # Nationality flag SVGs (Belgium, Netherlands)
-│   │   ├── red-football-icon.png
-│   │   └── white-football-icon.png
-│   └── logos/
-│       ├── favicon/                # Favicon set + site.webmanifest (PWA)
-│       ├── og/                     # Open Graph images per page
-│       ├── gray-outlined-logo.png
-│       ├── original-logo.png
-│       ├── red-outlined-logo.png
-│       ├── white-outlined-black-filled-logo.png
-│       └── white-outlined-logo.png
-│
-├── js/
-│   ├── core/
-│   │   ├── animations.js           # IntersectionObserver scroll-reveal, stagger utilities
-│   │   └── helpers.js              # Shared pure functions (date parsing, formatters)
-│   │
-│   ├── layout/
-│   │   ├── header.js               # Loads header partial, mobile menu, scroll progress
-│   │   └── footer.js               # Loads footer partial
-│   │
-│   ├── components/
-│   │   ├── countdown.js            # Next match countdown timer logic
-│   │   ├── dropdown.js             # Custom dropdown / season picker
-│   │   ├── form-strip.js           # Team form badge renderer
-│   │   ├── line-graph.js           # SVG line graph renderer
-│   │   ├── loader.js               # Football loader show/hide utility
-│   │   ├── match-card.js           # Match card builder & renderer
-│   │   ├── player-table.js         # Player table builder & renderer
-│   │   └── modals/
-│   │       ├── modal-base.js       # Shared modal open/close/trap-focus logic
-│   │       ├── match-modal.js      # Match detail modal population
-│   │       └── player-modal.js     # Player profile modal population
-│   │
-│   ├── pages/
-│   │   ├── 404.js
-│   │   ├── archive.js
-│   │   ├── home.js
-│   │   ├── matches.js
-│   │   ├── players.js
-│   │   ├── search.js
-│   │   └── statistics.js
-│   │
-│   ├── services/
-│   │   ├── data-service.js         # CSV fetching, parsing & data transformation
-│   │   ├── seasons.js              # List of seasons: the only place to edit for a new season
-│   │   └── fetch-csv.js            # Multi-tier cached CSV fetcher (memory → sessionStorage → network)
-│   │
-│   └── vendor/
-│       ├── gsap.min.js             # GSAP core animation library
-│       ├── Draggable.min.js        # GSAP Draggable plugin
-│       ├── MotionPathPlugin.min.js # GSAP MotionPath plugin
-│       └── papaparse.min.js        # Client-side CSV parser
-│
-├── robots.txt
-└── sitemap.xml
-```
-
----
+| Hosting | GitHub Pages, from the `master` branch |
 
 ## Pages
 
-| Page | File | Description |
-|---|---|---|
-| Home | `index.html` | Hero, photo carousel, countdown, team form, stats overview, contact |
-| Matches | `html/matches.html` | Current season fixtures, results, and match detail modals |
-| Players | `html/players.html` | Squad list, player stats, and player profile modals |
-| Statistics | `html/statistics.html` | Season and all-time club statistics with charts |
-| Archive | `html/archive.html` | Historical season results and records |
-| Search | `html/search.html` | Full match history search across all seasons |
-| 404 | `404.html` | Custom not-found page |
+| Page | File |
+|---|---|
+| Home | `index.html` |
+| Players | `html/players.html` |
+| Statistics | `html/statistics.html` |
+| Matches | `html/matches.html` |
+| Archive | `html/archive.html` |
+| Search | `html/search.html` |
+| Not found | `404.html` |
 
----
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `css/` | Styles per layer: `base`, `core`, `layout`, `components`, `pages`. `css/bundles/` is generated |
+| `html/layout/` | Header and footer. The header is copied into every page by the build script |
+| `html/components/modals/` | The match, player and statistics windows |
+| `js/pages/` | One script per page |
+| `js/components/`, `js/core/`, `js/layout/` | Shared parts: cards, tables, dropdowns, windows, animations, keyboard support |
+| `js/services/` | Fetching and reading the sheets, and the list of seasons |
+| `data/` | Copy of the sheets, made automatically |
+| `scripts/` | Build, snapshot and sheet check (details at the top of each file) |
+| `tests/` | Automatic tests |
+| `docs/` | Guides (Dutch) |
+
+## Making a change
+
+You need [Node.js](https://nodejs.org/) 20 or newer.
+
+View the site on your own computer, at http://localhost:8000:
+
+```bash
+python3 -m http.server 8000
+```
+
+After changing CSS, JavaScript or the header, update the generated files:
+
+```bash
+node scripts/build.mjs
+```
+
+Run the tests:
+
+```bash
+node --test tests/*.test.mjs
+```
+
+Never edit `css/bundles/` or the header inside a page: the build script overwrites them.
 
 ## Data
 
-All statistics and match data are sourced live from a **Google Sheets** spreadsheet published as CSV. The `data-service.js` module fetches, parses, and transforms each sheet. A multi-tier caching strategy (in-memory → `sessionStorage` → network) minimises redundant requests within a browsing session.
+All matches and statistics come from the club's Google Sheets. A change in the sheet needs no change here.
 
-Starting a new season: add one line to `js/services/seasons.js`. Step-by-step guide (Dutch): [docs/nieuw-seizoen.md](docs/nieuw-seizoen.md).
+- **Fast first visit:** the site shows the copy in `data/` first and then checks Google for newer data (`js/services/fetch-csv.js`).
+- **Finding the data:** tables are found by their titles, not by their position (`js/services/sheet-layout.js`). Adding or moving columns is fine; renaming a title is not.
+- **New season:** add one line to `js/services/seasons.js`. Step-by-step guide in Dutch: [docs/nieuw-seizoen.md](docs/nieuw-seizoen.md).
+- **Birthdays:** the sheet only shows who has their birthday today. The full list stays private, see `scripts/verjaardagen.gs`.
 
-`scripts/check-sheets.mjs` looks for mistakes in the sheets after every snapshot. It only warns, in the GitHub issue "Controle van de sheets".
+## Automation (GitHub Actions)
 
-Tests: `node --test tests/*.test.mjs` (no installation needed; also run on every pull request).
+| Workflow | When | What |
+|---|---|---|
+| Tests | Every pull request | Runs the tests and checks that the generated files are up to date |
+| Build | Every change on `master` | Updates the generated files |
+| Snapshot | After every build, and on a schedule | Updates `data/` and reports mistakes in the sheets in the issue "Controle van de sheets" |
 
 ---
 
-## PWA Support
-
-The site includes a `site.webmanifest` and a full favicon set, enabling basic PWA installation on supported mobile browsers.
-
----
-
-*© 2026 [Dynamo Beirs](https://github.com/dynamo-beirs/dynamo-beirs.github.io) – All rights reserved.*
+*© 2026 Dynamo Beirs – All rights reserved.*

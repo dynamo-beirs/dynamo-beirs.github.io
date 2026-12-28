@@ -196,7 +196,7 @@ async function loadSeasonData(seasonString) {
 
     // Reset dropdown labels to defaults
     const sortSel = document.querySelector('#archive-player-sort .selected');
-    if (sortSel) { sortSel.innerHTML = 'Totaal Doelpunten'; sortSel.dataset.value = 'goals'; }
+    if (sortSel) { sortSel.innerHTML = 'Totaal doelpunten'; sortSel.dataset.value = 'goals'; }
 
     const matchSortSel = document.querySelector('#archive-match-sort .selected');
     if (matchSortSel) {
@@ -509,10 +509,10 @@ function bindArchiveMatchClicks() {
         card.style.cursor = 'pointer';
 
         card.addEventListener('click', () => {
-            const matchDate = card.getAttribute('data-match-date') || 'TBD';
-            const matchTime = card.getAttribute('data-match-time') || 'TBD';
+            const matchDate = card.getAttribute('data-match-date') || '';
+            const matchTime = card.getAttribute('data-match-time') || '';
 
-            const displayDate = formatDisplayDate(matchDate);
+            const displayDate = matchDate && formatDisplayDate(matchDate);
 
             let goalscorers = [];
             try { goalscorers = JSON.parse(card.getAttribute('data-goalscorers') || '[]'); } catch (e) {}

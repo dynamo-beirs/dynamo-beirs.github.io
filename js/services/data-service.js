@@ -29,8 +29,8 @@ const PLAYED_RESULTS = new Set(['winst', 'gelijk', 'verlies']);
 const DUTCH_MONTH_NAMES = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 
 const NATIONALITY_MAP = {
-    'BEL': { name: 'Belgium',     flagSrc: '../img/icons/flags/belgium.svg' },
-    'NLD': { name: 'Netherlands', flagSrc: '../img/icons/flags/netherlands.svg' }
+    'BEL': { name: 'België',    flagSrc: '../img/icons/flags/belgium.svg' },
+    'NLD': { name: 'Nederland', flagSrc: '../img/icons/flags/netherlands.svg' }
 };
 
 const POSITION_RANK = {
@@ -183,9 +183,9 @@ export async function fetchTeamSeasonStats() {
         cleanSheets:           toInt(get('🧱')),
         cleanSheetsPerMatch:   toFloat(get('🧱/M')),
         largestWinScore:       get('W')       || '0-0',
-        largestWinOpponent:    get('VS', 'W') || 'Unknown',
+        largestWinOpponent:    get('VS', 'W') || 'Onbekend',
         largestLossScore:      get('L')       || '0-0',
-        largestLossOpponent:   get('VS', 'L') || 'Unknown'
+        largestLossOpponent:   get('VS', 'L') || 'Onbekend'
     };
 }
 
@@ -214,7 +214,7 @@ export async function fetchTeamAllTimeStats() {
 
 export async function fetchSeasonRecords() {
     const { cols, records, recordSeasons } = locateSeasonOverview(parseCsvRows(await fetchCsvCached(SHEET_URLS.seasonRecords)));
-    const record = label => ({ value: toInt(records[cols[label]]), season: recordSeasons[cols[label]] || 'Unknown' });
+    const record = label => ({ value: toInt(records[cols[label]]), season: recordSeasons[cols[label]] || 'Onbekend' });
 
     return {
         mostWins:           record('M+'),
@@ -266,7 +266,7 @@ export async function fetchSeasonPlayers(detailed = false) {
         if (detailed) {
             const nationalityCode = row[playerCols.nationality];
             const nationality     = NATIONALITY_MAP[nationalityCode?.toUpperCase()]
-                || { name: 'Unknown', flagSrc: '../img/icons/flags/belgium.svg' };
+                || { name: 'Onbekend', flagSrc: '../img/icons/flags/belgium.svg' };
 
             playerObj.nationality     = nationality.name;
             playerObj.flagSrc         = nationality.flagSrc;

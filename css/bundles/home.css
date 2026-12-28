@@ -366,8 +366,7 @@ input, button, textarea, select {
 /* ==== css/base/icons.css ==== */
 @font-face {
     font-family: 'icomoon';
-    src:  url('/fonts/fontawesome.eot?ze5vsy#iefix') format('embedded-opentype'),
-    url('/fonts/fontawesome.woff?ze5vsy') format('woff');
+    src: url('/fonts/fontawesome.woff?ze5vsy') format('woff');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
@@ -642,7 +641,6 @@ input, button, textarea, select {
 }
 
 /* Status Messages */
-.loading-message,
 .error-message,
 .empty-state-message {
     padding: 1rem;
@@ -654,7 +652,6 @@ input, button, textarea, select {
 }
 
 .error-message.hidden,
-.loading-message.hidden,
 .empty-state-message.hidden {
     display: none;
 }
@@ -723,10 +720,6 @@ section.pb-0 { padding-bottom: 0; }
 @media (min-width: 769px) {
     .mobile-only {
         display: none !important;
-    }
-
-    .header-icon {
-        display: none;
     }
 }
 
@@ -807,13 +800,6 @@ body {
 .header.header-hidden {
     opacity: 0;
     transform: translateX(-50%) translateY(-150%);
-}
-
-.header.scrolled {
-    background: rgba(255, 255, 255, 0.98);
-    backdrop-filter: blur(30px);
-    box-shadow: var(--shadow-hover);
-    transform: translateX(-50%) scale(0.95);
 }
 
 /* Navigation Container */
@@ -1631,21 +1617,6 @@ body {
     letter-spacing: 0.5px;
 }
 
-.match-sponsor-name {
-    max-width: var(--content-width);
-    margin: 0 auto;
-    font-weight: 500;
-    font-size: var(--text-body);
-    line-height: 1.3;
-    color: var(--dark-gray);
-    text-align: center;
-    word-wrap: break-word;
-}
-
-.match-sponsor-block:not(.visible) .match-sponsor-name {
-    display: none;
-}
-
 .match-sponsor-link {
     display: inline-block;
     border-radius: var(--radius-md);
@@ -2016,91 +1987,6 @@ body {
     line-height: 1;
 }
 
-/* ==== css/components/ticker.css ==== */
-/* components/TICKER.CSS */
-
-/* Ticker Section */
-.ticker-section {
-    padding-bottom: var(--section-pad);
-    overflow: hidden;
-}
-
-.ticker-wrapper {
-    display: flex;
-    position: relative;
-    width: 100%;
-    margin: 0 auto;
-    padding: 1.5rem 0;
-    background: white;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-medium);
-    overflow: hidden;
-}
-
-.ticker-track {
-    display: flex;
-    align-items: center;
-    gap: 4rem;
-    width: max-content;
-    padding-left: 4rem;
-    will-change: transform;
-}
-
-.ticker-track.scrolling {
-    animation: ticker-scroll 40s linear infinite;
-}
-
-.ticker-item {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    min-width: 120px;
-    height: 60px;
-}
-
-.ticker-item img {
-    display: block;
-    width: auto;
-    height: auto;
-    max-width: 150px;
-    max-height: 100%;
-    filter: grayscale(1);
-    opacity: 0.6;
-    transition: filter var(--dur-base) var(--ease-ui), opacity var(--dur-base) var(--ease-ui), transform var(--dur-base) var(--ease-ui);
-}
-
-.ticker-item:hover img {
-    filter: grayscale(0);
-    opacity: 1;
-    transform: scale(1.05);
-}
-
-/* Animations */
-@keyframes ticker-scroll {
-    0% {
-        transform: translateX(0);
-    }
-    100% {
-        transform: translateX(-50%);
-    }
-}
-
-/* Responsive: Tablet */
-@media (max-width: 1024px) {
-    .ticker-wrapper { padding: 1rem 0; }
-    .ticker-track { gap: 2.5rem; padding-left: 2.5rem; }
-    .ticker-item { min-width: 100px; height: 50px; }
-    .ticker-item img { max-width: 120px; }
-}
-
-/* Responsive: Mobile */
-@media (max-width: 480px) {
-    .ticker-track { gap: 2rem; padding-left: 2rem; }
-    .ticker-item { min-width: 80px; height: 40px; }
-    .ticker-item img { max-width: 100px; }
-}
-
 /* ==== css/components/modals/modal-base.css ==== */
 /* components/modals/MODAL-BASE.CSS */
 
@@ -2422,12 +2308,6 @@ body.modal-open {
     text-align: center;
 }
 
-.goalscorer-item .fas.fa-futbol {
-    margin-right: 8px;
-    font-size: 1.1em;
-    color: black;
-}
-
 /* Match Details (Date, Time, Stadium) */
 .modal-details {
     display: flex;
@@ -2499,14 +2379,6 @@ body.modal-open {
     line-height: 1.4;
     color: var(--dark-gray);
     text-align: center;
-}
-
-#stadiumName .fas.fa-map-marker-alt,
-#matchDate .fas.fa-calendar,
-#matchTime .fas.fa-clock {
-    margin-right: 8px;
-    font-size: 1.1em;
-    color: var(--medium-gray);
 }
 
 /* Helpers */

@@ -1,4 +1,4 @@
-name: Build (CSS bundles, inlined header, sitemap)
+name: Build (CSS bundles, inlined header)
 
 # Runs on every push to master (the default branch; the old workflow listened to
 # "main", which does not exist here, so it never ran).
@@ -25,15 +25,15 @@ jobs:
         with:
           node-version: 20
 
-      - name: Build CSS bundles, inline the header and update sitemap lastmod
-        run: node scripts/build.mjs --sitemap
+      - name: Build CSS bundles and inline the header
+        run: node scripts/build.mjs
 
       - name: Commit & push generated files
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
-          git add css/bundles index.html 404.html html sitemap.xml
+          git add css/bundles index.html 404.html html
           git diff --cached --quiet && exit 0
-          git commit -m "Build: update CSS bundles, inlined header and sitemap lastmod"
+          git commit -m "Build: update CSS bundles and inlined header"
           git pull --rebase origin master
           git push origin HEAD:master

@@ -1,12 +1,24 @@
 {
+  "id": "/",
   "name": "Dynamo Beirs",
   "short_name": "Dynamo Beirs",
+  "description": "Wedstrijden, statistieken en spelers van Dynamo Beirs",
+  "lang": "nl-BE",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F5",
+  "theme_color": "#FAF9F5",
   "icons": [
     {
-      "src": "/img/logos/favicon/apple-touch-icon.png",
-      "sizes": "180x180",
+      "src": "/img/logos/favicon/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/logos/favicon/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png"
     }
-  ],
-  "display": "standalone"
+  ]
 }

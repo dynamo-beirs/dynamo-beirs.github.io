@@ -3,42 +3,36 @@
     <!-- Homepage -->
     <url>
         <loc>https://dynamo-beirs.github.io/</loc>
-        <lastmod>2026-12-28</lastmod>
         <priority>1.0</priority>
     </url>
 
     <!-- Spelers -->
     <url>
         <loc>https://dynamo-beirs.github.io/html/players.html</loc>
-        <lastmod>2026-12-28</lastmod>
         <priority>0.9</priority>
     </url>
 
     <!-- Statistieken -->
     <url>
         <loc>https://dynamo-beirs.github.io/html/statistics.html</loc>
-        <lastmod>2026-12-28</lastmod>
         <priority>0.9</priority>
     </url>
 
     <!-- Wedstrijden -->
     <url>
         <loc>https://dynamo-beirs.github.io/html/matches.html</loc>
-        <lastmod>2026-12-28</lastmod>
         <priority>0.8</priority>
     </url>
 
     <!-- Archief -->
     <url>
         <loc>https://dynamo-beirs.github.io/html/archive.html</loc>
-        <lastmod>2026-12-28</lastmod>
         <priority>0.8</priority>
     </url>
 
     <!-- Zoeken -->
     <url>
         <loc>https://dynamo-beirs.github.io/html/search.html</loc>
-        <lastmod>2026-12-28</lastmod>
         <priority>0.7</priority>
     </url>
 

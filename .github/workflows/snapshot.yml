@@ -15,7 +15,7 @@ on:
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_run:   # not on push: Build and this one would then wait for each other and one could be dropped
-    workflows: ['Build (CSS bundles, inlined header, sitemap)']
+    workflows: ['Build (CSS bundles, inlined header)']
     types: [ completed ]
   workflow_dispatch:
 

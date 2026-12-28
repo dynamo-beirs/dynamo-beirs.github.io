@@ -611,6 +611,36 @@ input, button, textarea, select {
     background: var(--toggle-color);
 }
 
+/* Keyboard Focus: only visible when someone uses the keyboard */
+:focus-visible {
+    outline: 3px solid var(--dark-blue);
+    outline-offset: 3px;
+}
+
+#main:focus-visible,
+.modal-content:focus-visible {
+    outline: none;   /* gets the focus from a script, nothing to choose here */
+}
+
+.skip-link {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    padding: 0.6rem 1.2rem;
+    border-radius: var(--radius-pill);
+    background: white;
+    color: var(--dark-gray);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: var(--shadow-medium);
+    transform: translateY(-200%);
+    z-index: calc(var(--z-header) + 1);
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
 /* Status Messages */
 .loading-message,
 .error-message,
@@ -916,8 +946,10 @@ body {
     border-color: var(--dynamo-red);
 }
 
-.nav-link:focus {
-    outline: none;
+/* Scrolled away, but someone tabs into it */
+.header.header-hidden:has(:focus-visible) {
+    opacity: 1;
+    transform: translateX(-50%);
 }
 
 .nav-link.search-link {

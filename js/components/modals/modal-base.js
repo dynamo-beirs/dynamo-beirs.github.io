@@ -41,13 +41,37 @@ export class ModalBase {
         const closeBtn = this.modal.querySelector('.close-modal');
         if (closeBtn) closeBtn.addEventListener('click', () => this.close());
 
+        const content = this.modal.querySelector('.modal-content');
+        content.tabIndex = -1;   // gets the focus when the modal opens
+        content.setAttribute('role', 'dialog');
+        content.setAttribute('aria-modal', 'true');
+
         this.modal.addEventListener('click', (e) => {
             if (e.target === e.currentTarget) this.close();
         });
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && this.modal.classList.contains('show')) this.close();
+            if (!this.modal.classList.contains('show')) return;
+            if (e.key === 'Escape') this.close();
+            if (e.key === 'Tab')    this._keepFocusInside(e);
         });
+    }
+
+    /* Focus: Tab goes round inside the open modal instead of to the page behind it */
+
+    _keepFocusInside(e) {
+        const content   = this.modal.querySelector('.modal-content');
+        const focusable = [...content.querySelectorAll('a[href], button')].filter(el => el.offsetParent !== null);
+        const first     = focusable[0];
+        const last      = focusable[focusable.length - 1];
+        const active    = document.activeElement;
+        const isInside  = focusable.includes(active);
+
+        if (!first) e.preventDefault();
+        else if (e.shiftKey ? active === first || !isInside : active === last || !content.contains(active)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+        }
     }
 
     /* FLIP: Open */
@@ -63,6 +87,7 @@ export class ModalBase {
 
         const modalContent = this.modal.querySelector('.modal-content');
         if (!modalContent) return;
+        modalContent.focus({ preventScroll: true });
 
         const contentRect = modalContent.getBoundingClientRect();
         const toRadius    = getComputedStyle(modalContent).borderRadius;
@@ -130,6 +155,7 @@ export class ModalBase {
         }
 
         this.modal.classList.remove('show');
+        if (originEl?.isConnected) originEl.focus({ preventScroll: true });
 
         const anim = modalContent.animate(
             [{ transform: 'none', opacity: '1', borderRadius: fromRadius }, toKF],

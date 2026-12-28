@@ -73,6 +73,13 @@
     color: var(--dropdown-border-color, var(--dark-blue));
 }
 
+.dropdown .options li:focus-visible {
+    font-weight: 700;
+    color: var(--dropdown-border-color, var(--dark-blue));
+    outline-offset: -4px;   /* the list hides what sticks out */
+    border-radius: var(--radius-md);
+}
+
 .dropdown.active .options {
     display: block;
 }

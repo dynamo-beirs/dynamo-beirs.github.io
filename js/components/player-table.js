@@ -5,29 +5,36 @@
  * for player and top-scorer tables used in statistics and archive pages.
  */
 
+import { clickOnKeys } from '../core/a11y.js';
 import { escapeHtml, POSITION_ICON_MAP, POSITION_LABEL_MAP } from '../core/helpers.js';
 
 /* Table Header */
 
 export const PLAYER_TABLE_HEADER_HTML = `
-    <div class="table-header">
-        <div class="table-cell">Rang</div>
-        <div class="table-cell">Positie</div>
-        <div class="table-cell">Speler</div>
-        <div class="table-cell sort-header" data-column="goals">
+    <div class="table-header" role="row">
+        <div class="table-cell" role="columnheader">Rang</div>
+        <div class="table-cell" role="columnheader">Positie</div>
+        <div class="table-cell" role="columnheader">Speler</div>
+        <div class="table-cell sort-header" data-column="goals" role="columnheader" aria-label="Doelpunten">
             <span class="desktop-only">Doelpunten</span>
             <i class="icon-futbol-solid mobile-only"></i>
         </div>
-        <div class="table-cell sort-header" data-column="matches">
+        <div class="table-cell sort-header" data-column="matches" role="columnheader" aria-label="Wedstrijden">
             <span class="desktop-only">Wedstrijden</span>
             <i class="icon-shirt-solid mobile-only"></i>
         </div>
-        <div class="table-cell sort-header" data-column="avg-goals">
+        <div class="table-cell sort-header" data-column="avg-goals" role="columnheader" aria-label="Gemiddelde doelpunten per wedstrijd">
             <span class="desktop-only">Gem. D/W</span>
             <span class="mobile-only"><i class="icon-futbol-solid"></i> / <i class="icon-shirt-solid"></i></span>
         </div>
     </div>
 `;
+
+/** The table is built with divs: tell screen readers it is one. */
+export function setTableRole(container) {
+    container.setAttribute('role', 'table');
+    container.setAttribute('aria-label', 'Spelersstatistieken');
+}
 
 /* Table Toggle Manager */
 
@@ -62,6 +69,7 @@ export function appendTableToggle(tableContainer, tableId, totalItems, limit, re
 
     const toggleBtn = document.createElement('button');
     toggleBtn.className = 'btn-toggle-table';
+    toggleBtn.setAttribute('aria-expanded', Boolean(isExpanded));
 
     if (themeColor) {
         toggleBtn.style.setProperty('--toggle-color', themeColor);
@@ -74,6 +82,10 @@ export function appendTableToggle(tableContainer, tableId, totalItems, limit, re
     toggleBtn.addEventListener('click', () => {
         tableStates[tableId] = !isExpanded;
         renderCallback();
+
+        // The button was built again: keep the focus on it
+        const next = tableContainer.nextElementSibling?.querySelector('.btn-toggle-table');
+        next?.focus({ preventScroll: true });
 
         if (isExpanded) {
             tableContainer.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -98,6 +110,12 @@ export function bindSortableHeaders(tableSelector, dropdownSelector, renderFn) {
         const key = keyMap[index];
         if (!key) return;
 
+        const current = document.querySelector(`${dropdownSelector} .selected`)?.dataset.value;
+        if (key === current) cell.setAttribute('aria-sort', 'descending');
+        cell.tabIndex = 0;
+        cell.title    = `Sorteer op ${cell.getAttribute('aria-label').toLowerCase()}`;
+        clickOnKeys(cell);
+
         cell.style.cursor = 'pointer';
         cell.addEventListener('click', () => {
             const selected = document.querySelector(`${dropdownSelector} .selected`);
@@ -106,6 +124,8 @@ export function bindSortableHeaders(tableSelector, dropdownSelector, renderFn) {
                 selected.innerHTML = lblMap[key];
             }
             renderFn(key);
+            // The header was built again: keep the focus on the same column
+            document.querySelector(`${tableSelector} [data-column="${key}"]`)?.focus({ preventScroll: true });
         });
     });
 }
@@ -117,17 +137,18 @@ export function buildPlayerRow(player, index, rowClass, prefix = 'player') {
 
     const row = document.createElement('div');
     row.className = rowClass;
+    row.setAttribute('role', 'row');
 
     row.innerHTML = `
-        <div class="table-cell ${prefix}-rank">${index + 1}</div>
-        <div class="table-cell ${prefix}-position">
+        <div role="cell" class="table-cell ${prefix}-rank">${index + 1}</div>
+        <div role="cell" class="table-cell ${prefix}-position">
             ${POSITION_ICON_MAP[player.position] || ''}
             <span class="tooltip">${POSITION_LABEL_MAP[player.position] || ''}</span>
         </div>
-        <div class="table-cell ${prefix}-name">${escapeHtml(player.name)}</div>
-        <div class="table-cell ${prefix}-goals">${player.goals}</div>
-        <div class="table-cell ${prefix}-matches">${player.matches}</div>
-        <div class="table-cell ${prefix}-avg-goals">${avg}</div>
+        <div role="cell" class="table-cell ${prefix}-name">${escapeHtml(player.name)}</div>
+        <div role="cell" class="table-cell ${prefix}-goals">${player.goals}</div>
+        <div role="cell" class="table-cell ${prefix}-matches">${player.matches}</div>
+        <div role="cell" class="table-cell ${prefix}-avg-goals">${avg}</div>
     `;
 
     return row;

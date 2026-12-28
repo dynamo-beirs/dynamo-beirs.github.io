@@ -1,0 +1,36 @@
+/**
+ * core/a11y.js — Keyboard and screen reader support
+ *
+ * Small helpers that make the site's own controls (cards, lists, tables) work like
+ * real buttons: reachable with Tab, usable with Enter and Space, with a spoken name.
+ */
+
+/** Enter and Space do the same as a click, as on a real button. */
+export function clickOnKeys(el) {
+    if (el.dataset.keys) return;   // already done
+    el.dataset.keys = 'true';
+
+    el.addEventListener('keydown', (e) => {
+        if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();   // Space would also scroll the page
+        el.click();
+    });
+}
+
+/** label: what a screen reader says; without it the text inside the element. */
+export function makeButton(el, { label = null, opensDialog = false } = {}) {
+    if (!el) return;
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    if (label)       el.setAttribute('aria-label', label);
+    if (opensDialog) el.setAttribute('aria-haspopup', 'dialog');
+    clickOnKeys(el);
+}
+
+/** "FC Alfa vs Dynamo Beirs, 1-2, 13 sep, winst" */
+export function matchLabel(match, { showSeason = false } = {}) {
+    const { displayDate, time } = match.dateTime ?? {};
+    return [match.title, match.score, match.displayDate ?? displayDate,
+        showSeason ? match.season : null, match.score ? match.result : time]
+        .filter(Boolean).join(', ');
+}

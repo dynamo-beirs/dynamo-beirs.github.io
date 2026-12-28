@@ -7,6 +7,7 @@
 
 /* Imports */
 
+import { makeButton, matchLabel } from '../core/a11y.js';
 import { animateOnScroll } from '../core/animations.js';
 import { initCountdown, setCountdownData } from '../components/countdown.js';
 import { renderForm } from '../components/form-strip.js';
@@ -294,6 +295,7 @@ function renderSponsorsTicker(allMatches) {
 
 function bindTimelineItemClicks() {
     document.querySelectorAll('.timeline-item').forEach(item => {
+        makeButton(item, { label: matchLabel(JSON.parse(item.getAttribute('data-match-data'))), opensDialog: true });
         item.addEventListener('click', () => {
             const raw = item.getAttribute('data-match-data');
             let matchData;

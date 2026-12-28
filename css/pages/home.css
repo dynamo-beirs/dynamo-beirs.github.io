@@ -113,7 +113,8 @@
 }
 
 .carousel-container:hover .nav-btn,
-.carousel-container:active .nav-btn {
+.carousel-container:active .nav-btn,
+.carousel-container:has(:focus-visible) .nav-btn {
     opacity: 1;
 }
 

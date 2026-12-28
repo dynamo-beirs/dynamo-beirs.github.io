@@ -62,7 +62,7 @@ function renderFallbackHeader() {
     const fallbackHeader = `
         <header class="header" id="header">
             <nav class="nav-container">
-                <div class="mobile-menu-toggle" id="mobile-menu-toggle" tabindex="0" role="button" aria-label="Toggle mobile menu">
+                <div class="mobile-menu-toggle" id="mobile-menu-toggle" tabindex="0" role="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links">
                     <span></span><span></span><span></span>
                 </div>
                 <div class="header-logo-container" id="header-logo-container">
@@ -81,7 +81,7 @@ function renderFallbackHeader() {
                     <li><a href="/html/search.html" class="nav-link search-link" data-page="search"><i class="icon-magnifying-glass-solid"></i></a></li>
                 </ul>
                 <div class="mobile-search-container">
-                    <a href="/html/search.html" class="mobile-search-link" aria-label="Search">
+                    <a href="/html/search.html" class="mobile-search-link" aria-label="Zoeken">
                         <i class="icon-magnifying-glass-solid"></i>
                     </a>
                 </div>
@@ -111,10 +111,12 @@ function setActiveNavLink() {
     const currentPath = window.location.pathname;
     document.querySelectorAll('.nav-link').forEach(link => {
         link.classList.remove('active');
+        link.removeAttribute('aria-current');
         const page = link.getAttribute('data-page');
         const isHome = (currentPath === '/' || currentPath === '/index.html') && page === 'home';
         if (isHome || currentPath.endsWith(page + '.html')) {
             link.classList.add('active');
+            link.setAttribute('aria-current', 'page');
         }
     });
 }
@@ -126,9 +128,23 @@ function initMobileMenu() {
     const navLinks = document.querySelector('.nav-links');
 
     if (toggle && navLinks) {
-        toggle.addEventListener('click', () => {
-            navLinks.classList.toggle('active');
-            toggle.classList.toggle('active');
+        const setOpen = open => {
+            navLinks.classList.toggle('active', open);
+            toggle.classList.toggle('active', open);
+            toggle.setAttribute('aria-expanded', open);
+        };
+        const isOpen = () => toggle.classList.contains('active');
+
+        toggle.addEventListener('click', () => setOpen(!isOpen()));
+        toggle.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            setOpen(!isOpen());
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || !isOpen()) return;
+            if (navLinks.contains(document.activeElement)) toggle.focus();
+            setOpen(false);
         });
     }
 }

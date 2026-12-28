@@ -7,6 +7,7 @@
 
 /* Imports */
 
+import { makeButton, matchLabel } from '../core/a11y.js';
 import { animateOnScroll } from '../core/animations.js';
 import { LineGraph } from '../components/line-graph.js';
 import { fetchSeasonOverview, parseCsvRows, seasonSheetUrl } from '../services/data-service.js';
@@ -15,7 +16,7 @@ import { locateSeasonSheet } from '../services/sheet-layout.js';
 import { fetchCsvCached } from '../services/fetch-csv.js';
 import { FootballLoader } from '../components/loader.js';
 import { POSITION_CODE_MAP, escapeHtml, formatDisplayDate, parseGoalscorers, parseDate, resultToClass, resultToIcon, calcWinMargin, calcLossMargin, getOpponent, formatName, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
-import { PLAYER_TABLE_HEADER_HTML, sliceForTable, resetTableState, buildPlayerRow, appendTableToggle, bindSortableHeaders } from '../components/player-table.js';
+import { PLAYER_TABLE_HEADER_HTML, sliceForTable, resetTableState, buildPlayerRow, appendTableToggle, bindSortableHeaders, setTableRole } from '../components/player-table.js';
 import { initDropdown, bindDropdownClose } from '../components/dropdown.js';
 import { animateMatchCards } from '../components/match-card.js';
 
@@ -403,7 +404,8 @@ function renderArchivePlayers(sortBy = 'goals') {
         return bR - aR || b.goals - a.goals;
     });
 
-    tableContainer.innerHTML = `${PLAYER_TABLE_HEADER_HTML}<div id="archive-player-list"></div>`;
+    setTableRole(tableContainer);
+    tableContainer.innerHTML = `${PLAYER_TABLE_HEADER_HTML}<div id="archive-player-list" role="rowgroup"></div>`;
     const list = document.getElementById('archive-player-list');
 
     if (sorted.length === 0) {
@@ -451,6 +453,7 @@ function renderSeasonMatches(matches) {
         card.setAttribute('data-match-season', match.season);
         card.setAttribute('data-goalscorers',  JSON.stringify(match.goalscorers));
         card.setAttribute('data-result',       match.result);
+        makeButton(card, { label: matchLabel(match), opensDialog: true });
 
         card.innerHTML = `
             <div class="result-icon ${cls}"><span><i class="${icon}"></i></span></div>
@@ -550,6 +553,7 @@ function setupStatCardInteractions() {
     ];
 
     if (!cards[0]) return; // Veiligheidscheck
+    cards.forEach(card => makeButton(card, { opensDialog: true }));
 
     // Helper: Haalt het actieve seizoen op voor in de titel
     const getSeasonLabel = () => archiveMatches.length > 0 ? ` (${archiveMatches[0].season})` : '';

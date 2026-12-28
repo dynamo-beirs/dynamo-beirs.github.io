@@ -129,6 +129,7 @@ function fetchSnapshot(url) {
     })();
 
     activeSnapshots.set(snapUrl, promise);
+    promise.then(text => { if (text === null) activeSnapshots.delete(snapUrl); });   // a retry asks again
     return promise;
 }
 

@@ -67,15 +67,20 @@ async function loadMatches() {
     try {
         const [matches, searchMatches] = await Promise.all([
             fetchCurrentSeasonMatches(),
-            fetchAllMatches()
+            // Only needed for the form strip: when it fails, the rest of the page still works
+            fetchAllMatches().catch(error => {
+                console.warn('Could not load all matches for the form:', error);
+                return null;
+            })
         ]);
 
         renderUpcomingMatches(matches.upcoming);
         renderRecentMatches(matches.past);
         renderSeasonTimeline(matches.all);
 
-        const playedMatches = searchMatches.filter(m => m.result && m.score);
-        const last5Matches = playedMatches.slice(0, 5).reverse();
+        const last5Matches = searchMatches
+            ? searchMatches.filter(m => m.result && m.score).slice(0, 5).reverse()   // newest first
+            : matches.past.slice(-5);                                                // this season, oldest first
         renderForm(last5Matches);
 
         renderSponsorsTicker(matches.all);
@@ -102,17 +107,10 @@ async function loadMatches() {
         console.error('Error fetching or parsing matches:', error);
 
         if (loaderEl) loaderEl.classList.add('hidden');
-        FootballLoader.showError(errorId, 'Wedstrijden konden niet worden geladen. Probeer opnieuw.');
+        FootballLoader.showError(errorId, 'Wedstrijden konden niet worden geladen.');
 
-        // Nothing will be rendered: release the room reserved for the fixtures (see matches.css)
-        document.getElementById('upcoming-matches-grid')?.classList.add('load-failed');
-
-        const titleEl     = document.getElementById('next-match-title');
-        const countdownEl = document.getElementById('countdown');
-        if (titleEl && countdownEl) {
-            titleEl.textContent       = 'Geen wedstrijden beschikbaar.';
-            countdownEl.style.display = 'none';
-        }
+        // Nothing will be rendered: no titles without anything below them
+        document.querySelectorAll('main section:not(.page-hero)').forEach(section => { section.style.display = 'none'; });
     }
 }
 

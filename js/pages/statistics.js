@@ -153,17 +153,18 @@ async function loadStats() {
             el?.classList.remove('is-loading');
             el?.classList.add('hidden');
         });
-        errorIds.forEach(id => {
-            FootballLoader.showError(id, 'Teamstatistieken konden niet worden geladen. Probeer opnieuw.');
-        });
+        FootballLoader.showError('team-season-error', 'Statistieken konden niet worden geladen.');
+        document.getElementById('team-season-detailed').style.display = 'none';
+        return;   // the toggles stay off: the other tables would only show zeros
     } finally {
         isLoading = false;
-        if (teamPlayerToggle)    teamPlayerToggle.disabled  = false;
-        if (seasonAlltimeToggle) seasonAlltimeToggle.disabled = false;
-        document.querySelectorAll('.toggle-label').forEach(l => l.style.pointerEvents = '');
-
-        teamPlayerToggle?.dispatchEvent(new Event('change'));
     }
+
+    if (teamPlayerToggle)    teamPlayerToggle.disabled    = false;
+    if (seasonAlltimeToggle) seasonAlltimeToggle.disabled = false;
+    document.querySelectorAll('.toggle-label').forEach(l => l.style.pointerEvents = '');
+
+    teamPlayerToggle?.dispatchEvent(new Event('change'));
 }
 
 /* Stat Display Renderers */

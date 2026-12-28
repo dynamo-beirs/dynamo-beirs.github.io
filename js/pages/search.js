@@ -68,13 +68,13 @@ async function loadMatches() {
 
         const dropdownEl = document.getElementById('results-sort');
         if (dropdownEl) {
-            initDropdown(dropdownEl, (value) => sortSearchResults(value));
+            initDropdown(dropdownEl, (value) => { sortKey = value; renderSearchResults(shownMatches); });
         }
     } catch (error) {
         console.error('Error fetching matches:', error);
 
         if (loadingEl) loadingEl.classList.add('hidden');
-        FootballLoader.showError(errorId, 'Wedstrijden konden niet worden geladen. Probeer opnieuw.');
+        FootballLoader.showError(errorId, 'Wedstrijden konden niet worden geladen.');
 
         contentEl?.classList.add('hidden');
         resultsHeader?.classList.add('hidden');
@@ -83,7 +83,12 @@ async function loadMatches() {
 
 /* Rendering */
 
+let shownMatches = [];
+let sortKey      = 'date-desc';
+
 function renderSearchResults(matches) {
+    shownMatches = matches;
+
     const grid           = document.getElementById('search-results-grid');
     const searchMessage  = document.getElementById('search-message');
     const resultsHeader  = document.getElementById('search-results-header');
@@ -111,7 +116,7 @@ function renderSearchResults(matches) {
     resultsContent?.classList.remove('hidden');
 
     // buildResultCard with showSeason:true renders the trophy season badge
-    matches.forEach(match => {
+    sortMatches(matches).forEach(match => {
         grid.appendChild(buildResultCard(match, { showSeason: true }));
     });
 
@@ -124,20 +129,12 @@ function renderSearchResults(matches) {
 function initSearch() {
     const input        = document.getElementById('search-input');
     const autocomplete = document.getElementById('autocomplete-list');
-    const searchMessage = document.getElementById('search-message');
     const wrapper      = document.querySelector('.search-wrapper');
 
     if (!input || !autocomplete) return;
 
     const performSearch = (query) => {
-        if (!window.allMatches) {
-            if (searchMessage) {
-                searchMessage.textContent = 'Fout bij het laden van wedstrijden.';
-                searchMessage.classList.add('error-message');
-                searchMessage.classList.remove('hidden');
-            }
-            return;
-        }
+        if (!window.allMatches) return;   // the error message is already on the page
         const filtered = window.allMatches.filter(m =>
             m.title.toLowerCase().includes(query.toLowerCase())
         );
@@ -201,32 +198,16 @@ function initSearch() {
 
 /* Sorting */
 
-function sortSearchResults(sortKey) {
-    if (!window.allMatches) return;
+/** The matches in the order chosen in the dropdown, which also holds for the next search. */
+function sortMatches(matches) {
+    const time = match => parseDDMMYYYY(match.dateTime.date);
 
-    const grid = document.getElementById('search-results-grid');
-    if (!grid) return;
-
-    const items = Array.from(grid.querySelectorAll('.match-card')).map(card => {
-        const data = JSON.parse(card.getAttribute('data-match-data') || '{}');
-        return {
-            el:     card,
-            date:   data.dateTime?.date || '01-01-2000',
-            score:  data.score          || '0-0',
-            isHome: data.isHome === true
-        };
-    });
-
-    items.sort((a, b) => {
+    return [...matches].sort((a, b) => {
         switch (sortKey) {
-            case 'date-desc':    return parseDDMMYYYY(b.date) - parseDDMMYYYY(a.date);
-            case 'date-asc':     return parseDDMMYYYY(a.date) - parseDDMMYYYY(b.date);
-            case 'biggest-win':  return calcWinMargin(b)      - calcWinMargin(a);
-            case 'biggest-loss': return calcLossMargin(b)     - calcLossMargin(a);
-            default:             return 0;
+            case 'date-asc':     return time(a) - time(b);
+            case 'biggest-win':  return calcWinMargin(b)  - calcWinMargin(a);
+            case 'biggest-loss': return calcLossMargin(b) - calcLossMargin(a);
+            default:             return time(b) - time(a);
         }
     });
-
-    items.forEach(item => grid.appendChild(item.el));
-    animateMatchCards('.match-card', '#search-results-grid');
 }

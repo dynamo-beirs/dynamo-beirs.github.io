@@ -20,6 +20,10 @@
  * What is requested is the snapshot (data/gid-<gid>.csv, see scripts/snapshot.mjs), the same
  * URL fetch-csv.js asks for first.
  *
+ * Cache busting: GitHub Pages lets browsers keep files for 10 minutes, so right after a deploy a
+ * visitor could mix old and new modules ("does not provide an export named ..."). Every page
+ * therefore gets an import map plus ?v=<content hash> on its module, modulepreload and bundle URLs.
+ *
  * The header (html/layout/header.html) is inlined between
  *   <!-- partial:header --> ... <!-- /partial:header -->
  * markers in each page, so it is in the first paint instead of being fetched by JS.
@@ -28,6 +32,7 @@
  * To inline it too, add 'footer' to INLINE_PARTIALS and wrap its placeholder in markers.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -148,6 +153,33 @@ function applyEarlyCsv(html, page) {
     return html.replace(anchor, (m) => `${m}    ${block}\n`);
 }
 
+/* ---- Cache busting (import map + ?v=hash) ------------------------------ */
+
+const hashOf = rel => crypto.createHash('sha256')
+    .update(fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n'))
+    .digest('hex').slice(0, 8);
+
+const MODULES = fs.readdirSync(path.join(ROOT, 'js'), { recursive: true })
+    .map(f => `js/${f.split(path.sep).join('/')}`)
+    .filter(f => f.endsWith('.js') && !f.startsWith('js/vendor/'))   // vendor = classic scripts
+    .sort();
+
+const versioned = rel => `${SITE_BASE}${rel}?v=${hashOf(rel)}`;
+
+function applyVersions(html, page) {
+    html = html.replace(/[ \t]*<!-- build:importmap -->[\s\S]*?<!-- \/build:importmap -->\n?/, '');
+    // Module entry points, modulepreloads and the CSS bundle (the import map does not cover these).
+    html = html.replace(/((?:src|href)=")\/dynamo\/((?:js|css\/bundles)\/[^"?]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")/g,
+        (m, before, rel, after) => rel.startsWith('js/vendor/') ? m : `${before}${versioned(rel)}${after}`);
+
+    // The import map must come before the first module script or modulepreload.
+    const first = html.match(/^[ \t]*<(?:link rel="modulepreload"|script type="module")/m);
+    if (!first) return html;
+    const imports = Object.fromEntries(MODULES.map(rel => [`${SITE_BASE}${rel}`, versioned(rel)]));
+    const block = `    <!-- build:importmap -->\n    <script type="importmap">${JSON.stringify({ imports })}</script>\n    <!-- /build:importmap -->\n`;
+    return html.slice(0, first.index) + block + html.slice(first.index);
+}
+
 for (const page of listPages()) {
     const file = path.join(ROOT, page);
     const original = fs.readFileSync(file, 'utf8');
@@ -169,6 +201,7 @@ for (const page of listPages()) {
     }
 
     html = applyEarlyCsv(html, page);
+    html = applyVersions(html, page);
 
     if (html === original) continue;
     if (args.has('--check')) {

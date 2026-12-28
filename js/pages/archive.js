@@ -175,7 +175,7 @@ async function loadSeason(seasonString) {
     } catch (err) {
         console.error('Error loading data:', err);
         if (loadingEl) loadingEl.classList.add('hidden');
-        FootballLoader.showError(errorId, 'Gegevens konden niet worden geladen. Probeer opnieuw.');
+        FootballLoader.showError(errorId, 'Gegevens konden niet worden geladen.', { retry: () => loadSeason(seasonString) });
     }
 }
 
@@ -260,7 +260,7 @@ async function loadSeasonData(seasonString) {
     } catch (err) {
         console.error('Error loading season data:', err);
         if (innerLoader) innerLoader.classList.add('hidden');
-        FootballLoader.showError(innerErrorId, 'Seizoensgegevens konden niet worden geladen. Probeer opnieuw.');
+        FootballLoader.showError(innerErrorId, 'Seizoensgegevens konden niet worden geladen.', { retry: () => loadSeason(seasonString) });
     }
 }
 

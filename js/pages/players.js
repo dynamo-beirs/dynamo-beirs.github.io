@@ -87,7 +87,7 @@ async function loadPlayers() {
     } catch (error) {
         console.error('Error fetching or rendering players:', error);
         if (loadingEl) loadingEl.classList.add('hidden');
-        FootballLoader.showError(errorId, 'Spelers konden niet worden geladen. Probeer opnieuw.');
+        FootballLoader.showError(errorId, 'Spelers konden niet worden geladen.');
     }
 }
 
@@ -205,8 +205,10 @@ function initKeyboardNav() {
     const buttons = Array.from(DOM.filterButtons);
 
     document.addEventListener('keydown', (e) => {
-        if (DOM.searchInput && document.activeElement === DOM.searchInput) return;
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;   // Alt+arrow is back/forward in the browser
+        if (document.body.classList.contains('modal-open')) return;
+        if (DOM.searchInput && document.activeElement === DOM.searchInput) return;
 
         e.preventDefault();
         const idx    = buttons.findIndex(btn => btn.classList.contains('active'));

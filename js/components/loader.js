@@ -31,11 +31,30 @@ export const FootballLoader = {
         `;
     },
 
-    showError(errorId, errorText = 'Fout bij het laden.') {
+    /**
+     * Error message with a button to try again. By default that reloads the page;
+     * retry: another function to call, or null for no button.
+     */
+    showError(errorId, errorText = 'Fout bij het laden.', { retry = () => window.location.reload() } = {}) {
         const errorEl = document.getElementById(errorId);
-        if (errorEl) {
-            errorEl.innerText = errorText;
-            errorEl.classList.remove('hidden');
+        if (!errorEl) return;
+
+        const text = document.createElement('p');
+        text.textContent = navigator.onLine === false
+            ? `${errorText} Je bent offline: controleer je internetverbinding.`
+            : errorText;
+        errorEl.replaceChildren(text);
+
+        if (retry) {
+            const button = document.createElement('button');
+            button.type        = 'button';
+            button.className   = 'btn-retry';
+            button.textContent = 'Opnieuw proberen';
+            button.addEventListener('click', () => retry());
+            errorEl.append(button);
         }
+
+        errorEl.setAttribute('role', 'alert');
+        errorEl.classList.remove('hidden');
     }
 };

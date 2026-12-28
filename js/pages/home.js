@@ -7,6 +7,7 @@
 
 /* Imports */
 
+import { FootballLoader } from '../components/loader.js';
 import { animateOnScroll, setupSmoothScrolling } from '../core/animations.js';
 import { initCountdown, setCountdownData } from '../components/countdown.js';
 import { renderForm } from '../components/form-strip.js';
@@ -131,7 +132,8 @@ async function loadTeamStats() {
         renderTeamStats(stats);
     } catch (error) {
         console.error('Error loading team season stats:', error);
-        renderTeamStats({});
+        renderTeamStats(null);
+        FootballLoader.showError('home-stats-error', 'De statistieken konden niet worden geladen.');
     } finally {
         animateOnScroll(statAnimationElements);
     }
@@ -253,16 +255,20 @@ function setupStatCardInteractions() {
 /* Rendering */
 
 function renderTeamStats(stats) {
-    document.getElementById('team-matches-played').textContent = stats.matchesPlayed || 0;
-    document.getElementById('team-wins').textContent           = stats.wins           || 0;
-    document.getElementById('team-goals-scored').textContent   = stats.goalsScored    || 0;
-    document.getElementById('team-clean-sheets').textContent   = stats.cleanSheets    || 0;
+    // Without data a dash: a 0 would look like a real result
+    const show = (id, value) => { document.getElementById(id).textContent = stats ? value || 0 : '–'; };
+
+    show('team-matches-played', stats?.matchesPlayed);
+    show('team-wins',           stats?.wins);
+    show('team-goals-scored',   stats?.goalsScored);
+    show('team-clean-sheets',   stats?.cleanSheets);
 }
 
 // Match-related placeholders only. Team stats have their own fallback in
 // loadTeamStats(), so a failing match sheet no longer resets loaded stats to 0.
 function renderErrorState() {
-    document.getElementById('next-match-title').textContent = 'Geen wedstrijden gepland in de nabije toekomst.';
+    FootballLoader.showError('home-matches-error', 'De wedstrijden konden niet worden geladen.');
+    document.getElementById('next-match-title').textContent = '';
     document.getElementById('countdown').style.display      = 'none';
     document.getElementById('form-results').innerHTML       = '<p>Geen vorm beschikbaar.</p>';
 

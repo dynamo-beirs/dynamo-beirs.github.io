@@ -629,6 +629,25 @@ input, button, textarea, select {
     display: none;
 }
 
+/* "Opnieuw proberen" below an error message (components/loader.js) */
+.btn-retry {
+    margin-top: 0.75rem;
+    padding: 0.5rem 1.4rem;
+    border: 3px solid var(--dark-green);
+    border-radius: var(--radius-pill);
+    background: var(--dark-green);
+    color: white;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--t-color);
+}
+
+.btn-retry:hover {
+    background: white;
+    color: var(--dark-green);
+}
+
 /* Section Spacing */
 section {
     padding: var(--section-pad) 0;

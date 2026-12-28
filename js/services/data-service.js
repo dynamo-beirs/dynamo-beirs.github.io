@@ -8,6 +8,7 @@
 /* Imports */
 
 import { fetchCsvCached, fetchCsvLive } from './fetch-csv.js';
+import { SEASONS, shortSeason } from './seasons.js';
 import { locateAllTimePlayers, locateHeader, locateSeasonOverview, locateSeasonSheet, readTotals } from './sheet-layout.js';
 import { formatDisplayDate, monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP, safeUrl } from '../core/helpers.js';
 
@@ -41,19 +42,25 @@ const POSITION_RANK = {
 
 /* Sheet URLs */
 
+const sheetUrl = gid => `${BASE_URL}/pub?gid=${gid}&single=true&output=csv`;
+
+const [CURRENT_SEASON, ...PAST_SEASONS] = SEASONS;
+
+/** Key in SHEET_URLS of a past season: '2025-2026' -> 'season2526' */
+const pastSeasonKey = season => `season${shortSeason(season).replace(/\D/g, '')}`;
+
 export const SHEET_URLS = {
-    currentSeason:   `${BASE_URL}/pub?gid=227845182&single=true&output=csv`,
-    teamSeasonStats: `${BASE_URL}/pub?gid=1823179258&single=true&output=csv`,
-    teamAllTime:     `${BASE_URL}/pub?gid=1146719775&single=true&output=csv`,
-    allTimePlayers:  `${BASE_URL}/pub?gid=1401992067&single=true&output=csv`,
-    seasonRecords:   `${BASE_URL}/pub?gid=39583142&single=true&output=csv`,
-    searchAll:       `${BASE_URL}/pub?gid=890518549&single=true&output=csv`,
-    season2526:      `${BASE_URL}/pub?gid=300017481&single=true&output=csv`,
-    season2425:      `${BASE_URL}/pub?gid=560088310&single=true&output=csv`,
-    season2324:      `${BASE_URL}/pub?gid=183840910&single=true&output=csv`,
-    season2223:      `${BASE_URL}/pub?gid=49161181&single=true&output=csv`,
-    season2122:      `${BASE_URL}/pub?gid=1020713465&single=true&output=csv`,
+    currentSeason:   sheetUrl(CURRENT_SEASON.sheet),
+    teamSeasonStats: sheetUrl(CURRENT_SEASON.stats),
+    teamAllTime:     sheetUrl('1146719775'),
+    allTimePlayers:  sheetUrl('1401992067'),
+    seasonRecords:   sheetUrl('39583142'),
+    searchAll:       sheetUrl('890518549'),
+    ...Object.fromEntries(PAST_SEASONS.map(({ season, sheet }) => [pastSeasonKey(season), sheetUrl(sheet)])),
 };
+
+/** URL of the season sheet of any season, current or past. */
+export const seasonSheetUrl = season => sheetUrl(SEASONS.find(s => s.season === season).sheet);
 
 /* CSV Parser Wrapper */
 
@@ -61,12 +68,15 @@ export function parseCsv(csvText, options = {}) {
     return window.Papa.parse(csvText, { delimiter: ',', ...options });
 }
 
+const SHEET_ERROR = /^#(N\/A|REF!|VALUE!|DIV\/0!|NUM!|NAME\?|NULL!|ERROR!)$/;
+
 /**
  * Rows of a CSV as arrays of trimmed cells. Unlike a plain split(','), quoted cells
- * may contain commas and line breaks.
+ * may contain commas and line breaks. Formula errors (#N/A, #DIV/0!), normal in a sheet
+ * without played matches, become empty cells.
  */
 export function parseCsvRows(csvText) {
-    return parseCsv(csvText).data.map(row => row.map(cell => cell.trim()));
+    return parseCsv(csvText).data.map(row => row.map(cell => (SHEET_ERROR.test(cell.trim()) ? '' : cell.trim())));
 }
 
 /* Current Season Matches */

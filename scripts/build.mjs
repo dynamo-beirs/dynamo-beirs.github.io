@@ -120,6 +120,12 @@ function readPartial(name) {
 const EARLY_CSV = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'early-csv.json'), 'utf8'));
 globalThis.window ??= {};   // data-service.js reads window.gsap at import time; only SHEET_URLS is used here
 const { SHEET_URLS } = await import(pathToFileURL(path.join(ROOT, 'js', 'services', 'data-service.js')).href);
+const { checkSeasons } = await import(pathToFileURL(path.join(ROOT, 'js', 'services', 'seasons.js')).href);
+const seasonProblems = checkSeasons();
+if (seasonProblems.length) {
+    console.error(`js/services/seasons.js:\n- ${seasonProblems.join('\n- ')}`);
+    process.exit(1);
+}
 const CACHE_PREFIX = 'dynamo:csv:v1:';      // = fetch-csv.js
 const MAX_STALE_MS = 24 * 60 * 60 * 1000;   // = fetch-csv.js
 const SITE_BASE    = '/';            // the site is served under this path (GitHub Pages user site: root)

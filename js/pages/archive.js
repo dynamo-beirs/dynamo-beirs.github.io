@@ -9,7 +9,8 @@
 
 import { animateOnScroll } from '../core/animations.js';
 import { LineGraph } from '../components/line-graph.js';
-import { SHEET_URLS, fetchSeasonOverview, parseCsvRows } from '../services/data-service.js';
+import { fetchSeasonOverview, parseCsvRows, seasonSheetUrl } from '../services/data-service.js';
+import { SEASONS, shortSeason } from '../services/seasons.js';
 import { locateSeasonSheet } from '../services/sheet-layout.js';
 import { fetchCsvCached } from '../services/fetch-csv.js';
 import { FootballLoader } from '../components/loader.js';
@@ -27,17 +28,6 @@ const animationElements = [
     { selector: '.picker-section .season-picker',         containerSelector: 'section' },
     { selector: '.podium-step',                           containerSelector: '.podium-container' }
 ];
-
-/* Season Configuration */
-
-const SEASON_CONFIG = {
-    '2026-2027': { label: "'26-'27", url: SHEET_URLS.currentSeason },
-    '2025-2026': { label: "'25-'26", url: SHEET_URLS.season2526 },
-    '2024-2025': { label: "'24-'25", url: SHEET_URLS.season2425 },
-    '2023-2024': { label: "'23-'24", url: SHEET_URLS.season2324 },
-    '2022-2023': { label: "'22-'23", url: SHEET_URLS.season2223 },
-    '2021-2022': { label: "'21-'22", url: SHEET_URLS.season2122 },
-};
 
 /* Module State */
 
@@ -69,6 +59,7 @@ const getTooltipHTML = (d) => `
 /* Page Initialization */
 
 document.addEventListener('DOMContentLoaded', () => {
+    renderSeasonOptions();
     initDropdown(
         document.getElementById('season-select'),
         (value) => loadSeason(value)
@@ -91,6 +82,17 @@ document.addEventListener('DOMContentLoaded', () => {
     loadSeason(initialSeason);
 });
 
+/* Season Picker */
+
+function renderSeasonOptions() {
+    document.querySelector('#season-select .options')?.append(...SEASONS.map(({ season }) => {
+        const li = document.createElement('li');
+        li.dataset.value = season;
+        li.textContent   = season;
+        return li;
+    }));
+}
+
 /* Season Loading */
 
 async function loadSeason(seasonString) {
@@ -102,11 +104,10 @@ async function loadSeason(seasonString) {
     const titleEl        = document.getElementById('archive-season-title');
     const comparisonView = document.getElementById('archive-comparison-view');
     const seasonView     = document.getElementById('archive-season-view');
-    const displayLabel = SEASON_CONFIG[seasonString]?.label || seasonString;
 
     titleEl.textContent = seasonString === 'Vergelijking'
         ? 'Seizoenen vergelijken'
-        : `Seizoensoverzicht ${displayLabel}`;
+        : `Seizoensoverzicht ${shortSeason(seasonString)}`;
     titleEl.classList.remove('animate-in');
 
     contentEl.style.display = 'none';
@@ -179,7 +180,6 @@ async function loadSeason(seasonString) {
 }
 
 async function loadSeasonData(seasonString) {
-    const config       = SEASON_CONFIG[seasonString];
     const innerLoadId  = 'archive-season-loader';
     const innerErrorId = 'archive-season-error';
     const innerLoader  = document.getElementById(innerLoadId);
@@ -228,12 +228,12 @@ async function loadSeasonData(seasonString) {
             return;
         }
 
-        const csvText = await fetchCsvCached(config.url);
+        const csvText = await fetchCsvCached(seasonSheetUrl(seasonString));
         const rows    = parseCsvRows(csvText);
         const layout  = locateSeasonSheet(rows);
 
         const players  = parseSeasonPlayers(rows, layout);
-        const matches  = parseSeasonMatches(rows, layout, config.label);
+        const matches  = parseSeasonMatches(rows, layout, shortSeason(seasonString));
         const stats    = parseSeasonStats(rows, layout, matches);
         const shoeData = parseGoldenShoe(rows, layout);
 

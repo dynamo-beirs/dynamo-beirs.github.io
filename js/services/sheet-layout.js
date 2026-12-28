@@ -122,7 +122,7 @@ function locateGoldenShoe(rows, col, totalsRow) {
 export function readTotals(rows) {
     const top = rows.findIndex(row => {
         const c = findCol(row, 'M');
-        return c !== -1 && /^\d+$/.test(row[c + 1] ?? '') && rows.some(r => norm(r[c]) === 'PTN');
+        return c !== -1 && rows.some(r => norm(r[c]) === 'M+') && rows.some(r => norm(r[c]) === 'PTN');
     });
     const col = findCol(rows[required(top, 'M / PTN')], 'M');
 

@@ -9,7 +9,7 @@
 /* Imports */
 
 import { animateOnScroll, animatePlayerCards } from '../core/animations.js';
-import { POSITION_LABEL_MAP } from '../core/helpers.js';
+import { escapeHtml, POSITION_LABEL_MAP } from '../core/helpers.js';
 import { fetchSeasonPlayers, fetchBirthdayNames } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
 
@@ -106,7 +106,7 @@ function renderPlayerCards(players) {
 
         card.innerHTML = `
             <div class="player-info">
-                <div class="player-name">${player.name}</div>
+                <div class="player-name">${escapeHtml(player.name)}</div>
                 <div class="player-position">${POSITION_LABEL_MAP[player.position]}</div>
                 <div class="player-nationality">
                     <img src="${player.flagSrc}" alt="${player.nationality} Flag" class="flag-icon">

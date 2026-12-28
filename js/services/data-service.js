@@ -8,7 +8,7 @@
 /* Imports */
 
 import { fetchCsvCached, fetchCsvLive } from './fetch-csv.js';
-import { formatDisplayDate, monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP } from '../core/helpers.js';
+import { formatDisplayDate, monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP, safeUrl } from '../core/helpers.js';
 
 /* Exports */
 
@@ -111,7 +111,7 @@ function parseMatchesCsv(csvText, layout) {
         const sponsorUrl  = rows[layout.rows.sponsorUrl]?.[colIdx]?.trim();
         const hasSponsor  = sponsorName
             && !sponsorName.toLowerCase().includes('beschikbaar')
-            && sponsorLogo && sponsorUrl;
+            && sponsorLogo && sponsorUrl && safeUrl(sponsorLogo) && safeUrl(sponsorUrl);
 
         const displayDate = formatDisplayDate(date);
 

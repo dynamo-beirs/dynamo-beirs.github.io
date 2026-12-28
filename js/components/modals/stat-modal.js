@@ -4,6 +4,7 @@
  * Displays lists for specific stats (victories, goalscorers, etc.).
  */
 
+import { escapeHtml } from '../../core/helpers.js';
 import { ModalBase } from './modal-base.js';
 
 class StatModal extends ModalBase {
@@ -57,16 +58,16 @@ class StatModal extends ModalBase {
                 const li = document.createElement('li');
                 li.className = 'stat-modal-item';
 
-                const subtitleHtml = item.subtitle ? `<small>${item.subtitle}</small>` : '';
+                const subtitleHtml = item.subtitle ? `<small>${escapeHtml(item.subtitle)}</small>` : '';
 
                 li.innerHTML = `
                     <div class="stat-item-left">
                         <div class="stat-item-info">
-                            <strong>${item.title}</strong>
+                            <strong>${escapeHtml(item.title)}</strong>
                             ${subtitleHtml}
                         </div>
                     </div>
-                    <div class="stat-badge">${item.badge}</div>
+                    <div class="stat-badge">${escapeHtml(item.badge)}</div>
                 `;
                 listEl.appendChild(li);
             });

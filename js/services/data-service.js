@@ -8,7 +8,7 @@
 /* Imports */
 
 import { fetchCsvCached } from './fetch-csv.js';
-import { MONTH_EN_TO_NL, parseDate, parseGoalscorers, POSITION_CODE_MAP } from '../core/helpers.js';
+import { MONTH_EN_TO_NL, MONTH_INDEX_MAP, parseDate, parseGoalscorers, POSITION_CODE_MAP } from '../core/helpers.js';
 
 /* Exports */
 
@@ -144,6 +144,9 @@ function parseMatchesCsv(csvText, layout) {
     matches.all.sort(sortByDate);
     matches.past.sort(sortByDate);
     matches.upcoming.sort(sortByDate);
+
+    // The first match decides the season of the whole sheet
+    matches.season = matches.all[0]?.season ?? null;
 
     return matches;
 }
@@ -362,27 +365,22 @@ export function parseDDMMYYYY(d) {
         : 0;
 }
 
+/**
+ * Season label ("'26-'27") for a match date, "DD-MM-YYYY" (all matches) or "D Mon YYYY"
+ * (season sheets). A season runs from July to June, so summer friendlies count as the new one.
+ * Without a year in the date, today's date decides.
+ */
 function detectSeason(dateStr) {
-    let year, month;
+    const [, monthRaw, yearRaw] = dateStr.split(/[-\s]+/);
+    let year  = parseInt(yearRaw, 10);
+    let month = parseInt(monthRaw, 10) || MONTH_INDEX_MAP[monthRaw?.slice(0, 3).toLowerCase()] + 1;
 
-    // Handle "DD-MM-YYYY" (Historical Search Data)
-    if (dateStr.includes('-')) {
-        const parts = dateStr.split('-');
-        if (parts.length === 3) {
-            month = parseInt(parts[1], 10);
-            year = parseInt(parts[2], 10);
-        }
-    }
-
-    // Fallback for current season
-    if (!year) {
+    if (!year || !month) {
         const now = new Date();
-        year = now.getFullYear();
+        year  = now.getFullYear();
         month = now.getMonth() + 1;
     }
 
-    const seasonStartYear = month >= 8 ? year : year - 1;
-    const seasonEndYear   = seasonStartYear + 1;
-
-    return `'${String(seasonStartYear).slice(-2)}-'${String(seasonEndYear).slice(-2)}`;
+    const startYear = month >= 7 ? year : year - 1;
+    return `'${String(startYear).slice(-2)}-'${String(startYear + 1).slice(-2)}`;
 }

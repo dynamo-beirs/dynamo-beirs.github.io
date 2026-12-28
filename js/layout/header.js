@@ -24,7 +24,7 @@ async function initHeader() {
     }
 
     // Fallback (a page that was not built): load the partial at runtime.
-    const headerPath = '/dynamo/html/layout/header.html';
+    const headerPath = '/html/layout/header.html';
 
     try {
         const response = await fetch(headerPath);
@@ -66,22 +66,22 @@ function renderFallbackHeader() {
                     <span></span><span></span><span></span>
                 </div>
                 <div class="header-logo-container" id="header-logo-container">
-                    <a href="/dynamo/index.html" aria-label="Dynamo Beirs Homepage" class="header-logo-link" id="header-logo-link">
+                    <a href="/index.html" aria-label="Dynamo Beirs Homepage" class="header-logo-link" id="header-logo-link">
                         <div class="logo-container">
-                            <img src="/dynamo/img/logos/red-outlined-logo.png" alt="Red Outlined Dynamo Beirs Logo" class="header-logo header-logo-red" id="header-logo-red">
+                            <img src="/img/logos/red-outlined-logo.png" alt="Red Outlined Dynamo Beirs Logo" class="header-logo header-logo-red" id="header-logo-red">
                         </div>
                     </a>
                 </div>
                 <ul class="nav-links" id="nav-links">
-                    <li><a href="/dynamo/index.html" class="nav-link" data-page="home"><i class="icon-house-solid"></i><span class="nav-text">Home</span></a></li>
-                    <li><a href="/dynamo/html/players.html" class="nav-link" data-page="players">Spelers</a></li>
-                    <li><a href="/dynamo/html/statistics.html" class="nav-link" data-page="statistics">Statistieken</a></li>
-                    <li><a href="/dynamo/html/matches.html" class="nav-link" data-page="matches">Wedstrijden</a></li>
-                    <li><a href="/dynamo/html/archive.html" class="nav-link" data-page="archive">Archief</a></li>
-                    <li><a href="/dynamo/html/search.html" class="nav-link search-link" data-page="search"><i class="icon-magnifying-glass-solid"></i></a></li>
+                    <li><a href="/index.html" class="nav-link" data-page="home"><i class="icon-house-solid"></i><span class="nav-text">Home</span></a></li>
+                    <li><a href="/html/players.html" class="nav-link" data-page="players">Spelers</a></li>
+                    <li><a href="/html/statistics.html" class="nav-link" data-page="statistics">Statistieken</a></li>
+                    <li><a href="/html/matches.html" class="nav-link" data-page="matches">Wedstrijden</a></li>
+                    <li><a href="/html/archive.html" class="nav-link" data-page="archive">Archief</a></li>
+                    <li><a href="/html/search.html" class="nav-link search-link" data-page="search"><i class="icon-magnifying-glass-solid"></i></a></li>
                 </ul>
                 <div class="mobile-search-container">
-                    <a href="/dynamo/html/search.html" class="mobile-search-link" aria-label="Search">
+                    <a href="/html/search.html" class="mobile-search-link" aria-label="Search">
                         <i class="icon-magnifying-glass-solid"></i>
                     </a>
                 </div>
@@ -112,7 +112,7 @@ function setActiveNavLink() {
     document.querySelectorAll('.nav-link').forEach(link => {
         link.classList.remove('active');
         const page = link.getAttribute('data-page');
-        const isHome = (currentPath === '/dynamo/' || currentPath === '/dynamo/index.html') && page === 'home';
+        const isHome = (currentPath === '/' || currentPath === '/index.html') && page === 'home';
         if (isHome || currentPath.endsWith(page + '.html')) {
             link.classList.add('active');
         }

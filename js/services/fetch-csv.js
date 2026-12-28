@@ -101,7 +101,7 @@ function snapshotUrl(url) {
     try {
         const gid = new URL(url).searchParams.get('gid');
         if (!gid || !/^\d+$/.test(gid)) return null;
-        // Resolved against this module, so it works under any base path (/dynamo/, localhost, ...).
+        // Resolved against this module, so it works under any base path (/, localhost, ...).
         // Keep the file naming in sync with scripts/snapshot.mjs and scripts/build.mjs.
         return new URL(`../../data/gid-${gid}.csv`, import.meta.url).href;
     } catch (e) {

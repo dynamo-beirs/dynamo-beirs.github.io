@@ -176,6 +176,10 @@ All statistics and match data are sourced live from a **Google Sheets** spreadsh
 
 Starting a new season: add one line to `js/services/seasons.js`. Step-by-step guide (Dutch): [docs/nieuw-seizoen.md](docs/nieuw-seizoen.md).
 
+`scripts/check-sheets.mjs` looks for mistakes in the sheets after every snapshot. It only warns, in the GitHub issue "Controle van de sheets".
+
+Tests: `node --test tests/*.test.mjs` (no installation needed; also run on every pull request).
+
 ---
 
 ## PWA Support

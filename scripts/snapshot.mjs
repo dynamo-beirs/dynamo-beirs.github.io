@@ -11,12 +11,15 @@
  *
  * Files are only rewritten when the content really changed (line endings and trailing
  * whitespace are ignored), so unchanged sheets, such as past seasons, never cause a commit.
+ * Birthdays are left out: this repository is public and git keeps every version.
  * A failed or invalid download keeps the existing file. Run by .github/workflows/snapshot.yml.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { withoutBirthdays } from '../js/services/fetch-csv.js';
 
 const ROOT     = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = path.join(ROOT, 'data');
@@ -41,7 +44,7 @@ async function download(url, fetchImpl) {
     const text = await res.text();
     if (!text.trim()) throw new Error('empty response');
     if (looksLikeHtml(text)) throw new Error('HTML instead of CSV');
-    return text;
+    return withoutBirthdays(text);
 }
 
 /* Main routine */
@@ -77,6 +80,7 @@ export async function runSnapshot({ urls, dataDir = DATA_DIR, fetchImpl = fetch,
         '',
         'Generated copy of the published Google Sheets (`scripts/snapshot.mjs`, run every 15 minutes by',
         '`.github/workflows/snapshot.yml`). Do not edit by hand: the next run overwrites it.',
+        'Birthdays are left out on purpose.',
         '',
         '| Sheet | File |',
         '|---|---|',

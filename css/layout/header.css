@@ -371,23 +371,6 @@ body {
         display: none;
     }
 
-    /* iOS 26 blurs the top of the screen, which also hit the navigation pill.
-       Safari drops that blur when a solid full-width strip over 10px sits at
-       the very top. Same colour as the page background. */
-    @supports (-webkit-touch-callout: none) {
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 11px;
-            background-color: var(--off-white);
-            pointer-events: none;
-            z-index: calc(var(--z-header) - 1);
-        }
-    }
-
     .nav-container {
         align-items: center;
         justify-content: space-between;

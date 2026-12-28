@@ -143,12 +143,31 @@ function afterLoad(task) {
 
 /* Background refresh */
 
+/**
+ * Empties every cell that holds just a day/month (12/3 or 12/03/2001): only birthdays look like that.
+ * scripts/snapshot.mjs uses this too, so birthdays never end up in data/ or the git history.
+ */
+export function withoutBirthdays(csvText) {
+    return csvText.replace(/(^|,)"?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?"?(?=,|\r?$)/gm, '$1');
+}
+
 function normalise(text) {
-    return text.replace(/\r\n/g, '\n').trim();
+    // The snapshot has no birthdays; that difference alone is not "new data"
+    return withoutBirthdays(text).replace(/\r\n/g, '\n').trim();
+}
+
+/**
+ * The sheet as Google has it now (at most FRESH_TTL old), never the snapshot.
+ * Shares its request with the background check below.
+ */
+export async function fetchCsvLive(url) {
+    const entry = readEntry(url);
+    if (entry && Date.now() - entry.timestamp < FRESH_TTL) return entry.data;
+    return networkFetch(url, { keepInMemory: false });
 }
 
 function revalidate(url, servedText) {
-    networkFetch(url, { keepInMemory: false })
+    fetchCsvLive(url)
         .then(freshText => {
             if (normalise(freshText) !== normalise(servedText)) showUpdateNotice();
         })

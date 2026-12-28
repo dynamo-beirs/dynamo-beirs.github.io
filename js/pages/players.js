@@ -10,7 +10,7 @@
 
 import { animateOnScroll, animatePlayerCards } from '../core/animations.js';
 import { POSITION_LABEL_MAP } from '../core/helpers.js';
-import { fetchSeasonPlayers } from '../services/data-service.js';
+import { fetchSeasonPlayers, fetchBirthdayNames } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
 
 /* Animation Elements Registry */
@@ -77,6 +77,7 @@ async function loadPlayers() {
             return a.name.localeCompare(b.name);
         });
         renderPlayerCards(globalPlayers);
+        markBirthdays();   // not awaited: an extra that may arrive later or not at all
         if (loadingEl) loadingEl.classList.add('hidden');
 
         if (gridEl) {
@@ -99,16 +100,11 @@ function renderPlayerCards(players) {
 
     players.forEach(player => {
         const card     = document.createElement('div');
-        card.className = `player-card${player.isBirthday ? ' birthday' : ''}`;
+        card.className = 'player-card';
         card.setAttribute('data-position', player.position);
         card.style.cursor = 'pointer';
 
-        const birthdayHTML = player.isBirthday
-            ? '<div class="confetti-bg"></div><div class="garland-left"></div><div class="garland-right"></div>'
-            : '';
-
         card.innerHTML = `
-            ${birthdayHTML}
             <div class="player-info">
                 <div class="player-name">${player.name}</div>
                 <div class="player-position">${POSITION_LABEL_MAP[player.position]}</div>
@@ -131,6 +127,19 @@ function renderPlayerCards(players) {
         player.element = card;
         grid.appendChild(card);
     });
+}
+
+async function markBirthdays() {
+    try {
+        const names = await fetchBirthdayNames();
+        globalPlayers.filter(player => names.has(player.name)).forEach(({ element }) => {
+            element.classList.add('birthday');
+            element.insertAdjacentHTML('afterbegin',
+                '<div class="confetti-bg"></div><div class="garland-left"></div><div class="garland-right"></div>');
+        });
+    } catch (error) {
+        console.warn('Could not load the birthdays:', error);
+    }
 }
 
 /* Filters */

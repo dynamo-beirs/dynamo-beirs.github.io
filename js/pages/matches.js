@@ -13,6 +13,7 @@ import { renderForm } from '../components/form-strip.js';
 import { fetchCurrentSeasonMatches, fetchAllMatches } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
 import { escapeHtml, resultToClass, resultToIcon } from '../core/helpers.js';
+import { findMatch, sharedKey, showNotice } from '../core/share.js';
 import { buildResultCard, animateMatchCards, bindMatchCardClicks } from '../components/match-card.js';
 import { sliceForTable, appendTableToggle } from '../components/player-table.js';
 
@@ -115,6 +116,7 @@ async function loadMatches() {
         animateMatchCards('.match-card', 'section');
         initCountdown();
         scrollTimelineToEnd();
+        openSharedMatch([...matches.all, ...(searchMatches ?? [])]);
 
     } catch (error) {
         console.error('Error fetching or parsing matches:', error);
@@ -125,6 +127,16 @@ async function loadMatches() {
         // Nothing will be rendered: no titles without anything below them
         document.querySelectorAll('main section:not(.page-hero)').forEach(section => { section.style.display = 'none'; });
     }
+}
+
+/** A shared link (?wedstrijd=...) opens its match, also one of a past season. */
+function openSharedMatch(matches) {
+    const key = sharedKey('wedstrijd');
+    if (!key) return;
+
+    const match = findMatch(matches, key);
+    if (match) window.matchModal?.show({ ...match, isUpcoming: !match.score });
+    else       showNotice('Deze wedstrijd is niet gevonden');
 }
 
 /* Rendering */

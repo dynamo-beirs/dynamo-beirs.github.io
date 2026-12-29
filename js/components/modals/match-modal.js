@@ -6,6 +6,7 @@
  */
 
 import { escapeHtml } from '../../core/helpers.js';
+import { matchLink } from '../../core/share.js';
 import { ModalBase } from './modal-base.js';
 
 class MatchModal extends ModalBase {
@@ -52,6 +53,11 @@ class MatchModal extends ModalBase {
             isHome      = true,
             sponsor     = null
         } = matchData;
+
+        this.shared = {
+            text: [`${title.replace(' vs ', ' - ')}${score ? ` ${score}` : ''}`, dateTime.displayDate, score ? season : dateTime.time].filter(Boolean).join(', '),
+            url:  matchLink(matchData)
+        };
 
         const resultClass = !isUpcoming && result
             ? (result === 'winst' ? 'win' : result === 'gelijk' ? 'draw' : 'loss')

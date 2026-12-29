@@ -5,6 +5,8 @@
  * Provides shared open/close animations, event binding, and cleanup logic.
  */
 
+import { share } from '../../core/share.js';
+
 export class ModalBase {
 
     constructor() {
@@ -12,6 +14,7 @@ export class ModalBase {
         this.isInitialized = false;
         this.originEl      = null;
         this._initPromise  = null;
+        this.shared        = null;   // { text, url } for the share button, set by show()
     }
 
     /* Initialization
@@ -40,6 +43,8 @@ export class ModalBase {
 
         const closeBtn = this.modal.querySelector('.close-modal');
         if (closeBtn) closeBtn.addEventListener('click', () => this.close());
+
+        this.modal.querySelector('.share-modal')?.addEventListener('click', () => share(this.shared.text, this.shared.url));
 
         const content = this.modal.querySelector('.modal-content');
         content.tabIndex = -1;   // gets the focus when the modal opens

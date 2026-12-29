@@ -57,3 +57,27 @@ test('one season is read from its sheet', async () => {
     assert.deepEqual(stats, { matches: 3, wins: 1, draws: 1, losses: 1, goalsFor: 4, goalsAgainst: 4 });   // own goal included
     assert.deepEqual(goldenShoe, { gold: '?', silver: '?', bronze: '?' });
 });
+
+test('calendar', async () => {
+    const { buildAgenda } = await import('../scripts/agenda.mjs');
+    const { readCurrentSeason } = await import('../js/services/data-service.js');
+    const agenda = edit => {
+        const rows = seasonRows();
+        edit?.(rows);
+        return buildAgenda(readCurrentSeason(rows).all);
+    };
+    const text = agenda();
+    assert.equal(text.match(/BEGIN:VEVENT/g).length, 4);
+    assert.match(text, /DTSTART;TZID=Europe\/Brussels:20270515T193000\r\nDTEND;TZID=Europe\/Brussels:20270515T211500\r\nSUMMARY:FC Alfa - Dynamo Beirs\r\nLOCATION:Weidehof/);
+    assert.match(text, /SUMMARY:Dynamo Beirs - FC Alfa \(3-1\)/);
+    assert.equal(agenda(), text);   // same matches, same file: no commit
+
+    const uids = t => [...t.matchAll(/UID:(.*)/g)].map(m => m[1]).sort();
+    assert.equal(new Set(uids(text)).size, 4);
+    assert.deepEqual(uids(agenda(rows => { rows[2][8] = '22 May 2027'; })), uids(text));   // moved: same appointment
+
+    const off = agenda(rows => { rows[14][8] = 'Afgelast'; rows[4][8] = 'Zaal één, ' + 'é'.repeat(80); });
+    assert.match(off, /DTSTART;VALUE=DATE:20270515\r\nDTEND;VALUE=DATE:20270516\r\nSUMMARY:Afgelast: FC Alfa/);
+    assert.match(off, /LOCATION:Zaal één\\, /);
+    assert.ok(off.split('\r\n').every(line => Buffer.byteLength(line) <= 75));
+});

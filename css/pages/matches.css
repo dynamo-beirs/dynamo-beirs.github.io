@@ -9,6 +9,57 @@
     background-color: var(--dark-yellow);
 }
 
+/* Subscribe to the Calendar */
+.agenda {
+    max-width: var(--content-width);
+    margin: var(--section-pad) auto 0;
+    text-align: center;
+}
+
+.agenda h3 {
+    font-size: var(--text-lg);
+    color: var(--dark-gray);
+}
+
+.agenda p,
+.agenda small {
+    color: var(--medium-gray);
+}
+
+.agenda small {
+    display: block;
+    font-size: var(--text-sm);
+}
+
+.agenda-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--grid-gap);
+    margin: var(--grid-gap) 0;
+}
+
+.agenda-links a,
+.agenda-links button {
+    padding: 0.6rem 1.2rem;
+    background: white;
+    color: var(--dark-blue);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    border: none;
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-small);
+    cursor: pointer;
+    transition: var(--t-interact);
+}
+
+.agenda-links a:hover,
+.agenda-links button:hover {
+    transform: scale(var(--hover-scale));
+    box-shadow: var(--shadow-medium);
+}
+
 /* Season Timeline */
 .timeline-section .container {
     position: relative;

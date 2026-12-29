@@ -106,7 +106,11 @@ function readMatches(rows, { matchCols, matchRows }) {
 /* Current Season Matches */
 
 export async function fetchCurrentSeasonMatches() {
-    const rows    = parseCsvRows(await fetchCsvCached(SHEET_URLS.currentSeason));
+    return readCurrentSeason(parseCsvRows(await fetchCsvCached(SHEET_URLS.currentSeason)));
+}
+
+/** Also used by scripts/agenda.mjs */
+export function readCurrentSeason(rows) {
     const matches = { upcoming: [], past: [], all: [] };
     const startOfToday = new Date().setHours(0, 0, 0, 0);
 

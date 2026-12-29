@@ -38,6 +38,7 @@ Live: [https://dynamo-beirs.github.io/](https://dynamo-beirs.github.io/)
 | `js/components/`, `js/core/`, `js/layout/` | Shared parts: cards, tables, dropdowns, windows, animations, keyboard support |
 | `js/services/` | Fetching and reading the sheets, and the list of seasons |
 | `data/` | Copy of the sheets, made automatically |
+| `agenda.ics` | Calendar with this season's matches to subscribe to, made automatically |
 | `scripts/` | Build, snapshot and sheet check (details at the top of each file) |
 | `tests/` | Automatic tests |
 | `docs/` | Guides (Dutch) |
@@ -73,6 +74,7 @@ All matches and statistics come from the club's Google Sheets. A change in the s
 - **Fast first visit:** the site shows the copy in `data/` first and then checks Google for newer data (`js/services/fetch-csv.js`).
 - **Finding the data:** tables are found by their titles, not by their position (`js/services/sheet-layout.js`). Adding or moving columns is fine; renaming a title is not.
 - **New season:** add one line to `js/services/seasons.js`. Step-by-step guide in Dutch: [docs/nieuw-seizoen.md](docs/nieuw-seizoen.md).
+- **Calendar:** `scripts/agenda.mjs` makes `agenda.ics` from the copy in `data/`. Calendar apps download it again by themselves.
 - **Birthdays:** the sheet only shows who has their birthday today. The full list stays private, see `scripts/verjaardagen.gs`.
 
 ## Automation (GitHub Actions)
@@ -81,7 +83,7 @@ All matches and statistics come from the club's Google Sheets. A change in the s
 |---|---|---|
 | Tests | Every pull request | Runs the tests and checks that the generated files are up to date |
 | Build | Every change on `master` | Updates the generated files |
-| Snapshot | After every build, and on a schedule | Updates `data/` and reports mistakes in the sheets in the issue "Controle van de sheets" |
+| Snapshot | After every build, and on a schedule | Updates `data/` and `agenda.ics`, and reports mistakes in the sheets in the issue "Controle van de sheets" |
 
 ---
 

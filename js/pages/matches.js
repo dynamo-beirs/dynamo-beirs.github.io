@@ -44,6 +44,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     scrollTimelineToEnd();
 });
 
+/* Agenda Link */
+
+document.getElementById('agenda-copy').addEventListener('click', async () => {
+    const link   = 'https://dynamo-beirs.github.io/agenda.ics';
+    const status = document.getElementById('agenda-status');
+    try {
+        await navigator.clipboard.writeText(link);
+        status.textContent = 'Link gekopieerd. Kies in je agenda-app voor "abonneren" of "toevoegen via URL" en plak de link.';
+    } catch {
+        status.textContent = link;   // copying is not allowed: show it instead
+    }
+});
+
 /* Data Loading */
 
 async function loadMatches() {

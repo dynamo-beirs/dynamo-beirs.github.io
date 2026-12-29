@@ -984,29 +984,27 @@ body {
     z-index: var(--z-header);
 }
 
+/* The bar slides in from the left instead of being stretched: its end stays round.
+   It is never shorter than the ball, and hidden at the top of the page. */
 .scroll-progress-bar {
     position: relative;
-    width: 100%;
+    width: calc(100% - 1px);   /* the ball sticks out 1px, so no red shows behind it */
     height: 100%;
     background: var(--dynamo-red);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
     box-shadow: var(--shadow-medium);
-    transform: scaleX(0);
-    transform-origin: left center;
+    opacity: calc(var(--scroll-progress, 0) * 1000);
+    transform: translateX(max(12px - 100%, (var(--scroll-progress, 0) - 1) * 100%));
     transition: transform var(--dur-fast) var(--ease-out);
     will-change: transform;
 }
 
-/* The ball is not a child of the bar: the bar is scaled, the ball only moves.
-   This full-width layer slides along with the ball at its right edge. */
-.scroll-progress-container::after {
+.scroll-progress-bar::after {
     content: '';
     position: absolute;
-    inset: 0;
-    background: url('../../img/icons/white-football-icon.png') no-repeat right center / 13px 13px;
-    opacity: calc(var(--scroll-progress, 0) * 1000);
-    transform: translateX(max(13px - 100%, (var(--scroll-progress, 0) - 1) * 100%));
-    transition: transform var(--dur-fast) var(--ease-out);
+    inset: 0 -1px 0 auto;
+    width: 13px;
+    background: url('../../img/icons/white-football-icon.png') no-repeat center / 13px 13px;
 }
 
 .dynamo-logo path {
@@ -1195,7 +1193,6 @@ body {
     .header,
     .nav-link,
     .scroll-progress-bar,
-    .scroll-progress-container::after,
     .mobile-menu-toggle span,
     .nav-links {
         transition: none;

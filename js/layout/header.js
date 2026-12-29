@@ -161,8 +161,7 @@ function initScrollProgress() {
     let cachedMaxScroll = 0;
 
     function setProgress(fraction) {
-        progressBar.style.transform = `scaleX(${fraction})`;
-        progressBar.parentElement.style.setProperty('--scroll-progress', fraction);
+        progressBar.style.setProperty('--scroll-progress', fraction);
     }
 
     function calcScrollMax() {

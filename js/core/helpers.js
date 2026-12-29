@@ -70,6 +70,9 @@ export function formatDisplayDate(dateStr) {
     return `${parseInt(day, 10) || day} ${MONTH_EN_TO_NL[monthKey(month)] || month.toLowerCase()}`;
 }
 
+/** "Fam. Maes" -> "fam-maes", for links and calendar ids */
+export const slug = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 export function parseDate(dateStr) {
     if (!dateStr) return new Date(0);
     const [day, month, year] = dateStr.split(' ');

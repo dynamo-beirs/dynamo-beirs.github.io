@@ -6,7 +6,8 @@
  */
 
 import { ModalBase } from './modal-base.js';
-import { POSITION_LABEL_MAP } from '../../core/helpers.js';
+import { formatName, POSITION_LABEL_MAP } from '../../core/helpers.js';
+import { playerLink } from '../../core/share.js';
 
 class PlayerModal extends ModalBase {
 
@@ -48,6 +49,8 @@ class PlayerModal extends ModalBase {
             goalsThisSeason = 0,
             goalsTotal      = 0
         } = playerData;
+
+        this.shared = { text: `${formatName(name)} - Dynamo Beirs`, url: playerLink({ name }) };
 
         const modalContent = this.modal.querySelector('.modal-content');
         if (modalContent) {

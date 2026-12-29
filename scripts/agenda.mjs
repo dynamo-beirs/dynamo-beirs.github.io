@@ -21,7 +21,7 @@ globalThis.window ??= {};
 window.Papa ??= createRequire(import.meta.url)('../js/vendor/papaparse.min.js');
 
 const { parseCsvRows, readCurrentSeason, SHEET_URLS } = await import('../js/services/data-service.js');
-const { parseDate } = await import('../js/core/helpers.js');
+const { parseDate, slug } = await import('../js/core/helpers.js');
 const { snapshotFile } = await import('./snapshot.mjs');
 
 const ROOT          = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,7 +58,6 @@ function fold(line) {
 const pad       = n => String(n).padStart(2, '0');
 const dayStamp  = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 const timeStamp = d => `${dayStamp(d)}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
-const slug      = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /* Matches */
 

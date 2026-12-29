@@ -11,6 +11,7 @@
 import { makeButton } from '../core/a11y.js';
 import { animateOnScroll, animatePlayerCards } from '../core/animations.js';
 import { escapeHtml, POSITION_LABEL_MAP } from '../core/helpers.js';
+import { findPlayer, sharedKey, showNotice } from '../core/share.js';
 import { fetchSeasonPlayers, fetchBirthdayNames } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
 
@@ -46,7 +47,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     animatePlayerCards();
     animateOnScroll(animationElements);
     setTimeout(applyHashFilter, 100);
+    openSharedPlayer();
 });
+
+/** A shared link (?speler=...) opens the card of that player. */
+async function openSharedPlayer() {
+    const key = sharedKey('speler');
+    if (!key || globalPlayers.length === 0) return;   // nothing loaded: the error is already on the page
+
+    const player = findPlayer(globalPlayers, key);
+    if (!player) { showNotice('Deze speler is niet gevonden'); return; }
+
+    await window.playerModal?.init();
+    window.playerModal?.show(player);
+}
 
 /* Data Loading */
 

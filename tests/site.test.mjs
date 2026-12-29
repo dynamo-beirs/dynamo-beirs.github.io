@@ -81,3 +81,18 @@ test('calendar', async () => {
     assert.match(off, /LOCATION:Zaal één\\, /);
     assert.ok(off.split('\r\n').every(line => Buffer.byteLength(line) <= 75));
 });
+
+test('shared links find their match and player', async () => {
+    const { matchKey, findMatch, findPlayer } = await import('../js/core/share.js');
+    const match = (date, isHome = true) => ({ title: isHome ? 'Dynamo Beirs vs Fam. Maës' : 'Fam. Maës vs Dynamo Beirs', isHome, dateTime: { date } });
+
+    assert.equal(matchKey(match('9 June 2026')), '2026-06-09-thuis-fam-maes');
+    assert.equal(matchKey(match('09-06-2026')), '2026-06-09-thuis-fam-maes');   // same link from both sheets
+
+    const matches = [match('10-01-2026'), match('24-01-2026', false), match('09-05-2026'), match('10-01-2027')];
+    assert.equal(findMatch(matches, '2026-05-09-thuis-fam-maes'), matches[2]);
+    assert.equal(findMatch(matches, '2026-01-20-thuis-fam-maes'), matches[0]);   // moved
+    assert.equal(findMatch(matches, '2024-01-20-thuis-fam-maes'), null);
+    assert.equal(findMatch(matches, 'onzin'), null);
+    assert.equal(findPlayer([{ name: 'Jan Tést' }], 'jan-test').name, 'Jan Tést');
+});

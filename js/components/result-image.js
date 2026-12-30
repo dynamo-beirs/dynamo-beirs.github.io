@@ -15,8 +15,8 @@ const MARGIN = 90;
 
 const FOOTER      = 90;   // height of the red band at the bottom, with the address of the site
 const LOGO        = '/img/logos/red-outlined-logo-large.png';
-const LOGO_HEIGHT = 180;
-const LOGO_TOP    = HEIGHT - FOOTER - LOGO_HEIGHT - 25;   // just above the band
+const LOGO_HEIGHT = 220;
+const LOGO_TOP    = HEIGHT - FOOTER - LOGO_HEIGHT - 20;   // just above the band
 const RESULT_TONE = { win: '--light-green', draw: '--golden-yellow', loss: '--soft-coral' };
 
 const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -121,8 +121,8 @@ export async function createResultImage(match, scorers) {
     drawText(ctx, [`${dateTime.displayDate} ${year}`, stadium].filter(Boolean).join(', '), 565, { size: 32, weight: 600, color: gray });
     ctx.restore();
 
-    drawScorers(ctx, scorers, 605, sponsor ? 860 : LOGO_TOP - 20);
-    if (sponsor) drawSponsor(ctx, sponsor, sponsorLogo, 895);
+    drawScorers(ctx, scorers, 595, sponsor ? 830 : LOGO_TOP - 20);
+    if (sponsor) drawSponsor(ctx, sponsor, sponsorLogo, 860);
     drawText(ctx, window.location.host, HEIGHT - FOOTER / 2, { size: 32, weight: 600, color: 'white' });
 
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));

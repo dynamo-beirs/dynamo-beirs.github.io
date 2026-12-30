@@ -9,7 +9,7 @@
 
 import { fetchCsvCached, fetchCsvLive } from './fetch-csv.js';
 import { SEASONS, shortSeason } from './seasons.js';
-import { locateAllTimePlayers, locateHeader, locateSeasonOverview, locateSeasonSheet, readTotals } from './sheet-layout.js';
+import { locateAllTimePlayers, locateHeader, locateSeasonBlock, locateSeasonOverview, locateSeasonSheet, readTotals } from './sheet-layout.js';
 import {
     formatDisplayDate, getDynamoGoals, kickoffTime, MATCH_MINUTES, monthIndex, parseDate, parseGoalscorers,
     POSITION_CODE_MAP, safeUrl, slug
@@ -387,9 +387,20 @@ export async function fetchBirthdayNames() {
 }
 
 export async function fetchAllTimePlayers() {
-    const rows = parseCsvRows(await fetchCsvCached(SHEET_URLS.allTimePlayers));
-    const cols = locateAllTimePlayers(rows);
-    return readPlayers(rows.slice(cols.row + 1), cols).filter(p => p.matches > 0);
+    return readAllTimePlayers(parseCsvRows(await fetchCsvCached(SHEET_URLS.allTimePlayers)));
+}
+
+/** With `seasons`: [{ season: "'26-'27", matches, goals }], newest first, only the seasons someone played in. */
+export function readAllTimePlayers(rows) {
+    const cols    = locateAllTimePlayers(rows);
+    const goals   = locateSeasonBlock(rows[cols.row], 'D');
+    const matches = locateSeasonBlock(rows[cols.row], 'W');
+
+    return readPlayers(rows.slice(cols.row + 1), cols, row => ({
+        seasons: [...matches]
+            .map(([season, col]) => ({ season, matches: toInt(row[col]), goals: toInt(row[goals.get(season)]) }))
+            .filter(s => s.matches > 0)
+    })).filter(p => p.matches > 0);
 }
 
 /* Search Matches */

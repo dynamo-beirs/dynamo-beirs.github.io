@@ -149,6 +149,19 @@ export function locateAllTimePlayers(rows) {
     return { row, name, position: name + 1, goals: findCol(rows[row], 'D', name), matches: findCol(rows[row], 'M', name) };
 }
 
+/**
+ * Columns per season in the all-time list, as a Map "'26-'27" -> column (newest first). The header has a block
+ * of seasons for the goals, closed with "D", and one for the matches, closed with "W".
+ */
+export function locateSeasonBlock(headerRow, end) {
+    const header   = headerRow.map(norm);
+    const isSeason = cell => /^'\d\d-'\d\d$/.test(cell ?? '');
+    const block    = new Map();
+    const close    = header.findIndex((cell, i) => cell === end && isSeason(header[i - 1]));
+    for (let i = close - 1; isSeason(header[i]); i--) block.set(header[i], i);
+    return block;
+}
+
 /** Rows of the season overview ("VGL"): the seasons in order, the records and the season of each record. */
 export function locateSeasonOverview(rows) {
     const { row, cols } = locateHeader(rows, ['M', 'M+', 'M=', 'M-', 'D+', 'D-', 'D+/-', 'D+/M', 'D-/M', 'CS']);

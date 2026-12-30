@@ -71,6 +71,10 @@
     margin-bottom: 0;
 }
 
+.all-time-stats-section:has(+ [hidden]) {
+    margin-bottom: 0;
+}
+
 /* Section Headings */
 .season-stats-section h3,
 .all-time-stats-section h3 {
@@ -133,6 +137,63 @@
     color: var(--medium-gray);
 }
 
+/* Per Season */
+.player-seasons {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 0.4rem;
+    color: var(--dark-gray);
+    font-size: var(--text-sm);
+    text-align: center;
+}
+
+.player-seasons th,
+.player-seasons td {
+    padding: 0.5rem;
+    font-weight: 600;
+}
+
+.player-seasons thead th {
+    padding-block: 0;
+    color: var(--medium-gray);
+}
+
+.player-seasons tbody th,
+.player-seasons tbody td {
+    background: var(--nested-box);
+}
+
+.player-seasons tbody th { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.player-seasons tbody td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+
+/* Goals */
+.player-favourite {
+    margin: 0 0 0.8rem;
+    font-weight: 600;
+    font-size: var(--text-sm);
+    color: var(--dark-gray);
+    text-align: center;
+}
+
+#playerGoals .modal-list li {
+    padding: 0;
+}
+
+#playerGoals .nowrap {
+    white-space: nowrap;
+}
+
+#playerGoals .modal-list a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem;
+    color: inherit;
+    text-decoration: none;
+}
+
 /* Responsive: Tablet */
 @media (max-width: 1024px) {
     .player-header .flag-icon {
@@ -162,5 +223,10 @@
 
     .stat-box i {
         margin-right: 2px;
+    }
+
+    .player-seasons th,
+    .player-seasons td {
+        padding-inline: 0.2rem;
     }
 }

@@ -16,6 +16,7 @@
     "css/components/loader.css",
     "css/components/update-notice.css",
     "css/components/modals/modal-base.css",
+    "css/components/modals/modal-list.css",
     "css/components/modals/match-modal.css",
     "css/components/modals/stat-modal.css",
     "css/pages/home.css"
@@ -49,6 +50,7 @@
     "css/components/loader.css",
     "css/components/update-notice.css",
     "css/components/modals/modal-base.css",
+    "css/components/modals/modal-list.css",
     "css/components/modals/match-modal.css",
     "css/components/ticker.css",
     "css/pages/matches.css"
@@ -67,6 +69,7 @@
     "css/components/loader.css",
     "css/components/update-notice.css",
     "css/components/modals/modal-base.css",
+    "css/components/modals/modal-list.css",
     "css/components/modals/player-modal.css",
     "css/pages/players.css"
   ],
@@ -111,6 +114,7 @@
     "css/components/loader.css",
     "css/components/update-notice.css",
     "css/components/modals/modal-base.css",
+    "css/components/modals/modal-list.css",
     "css/components/modals/match-modal.css",
     "css/components/modals/stat-modal.css",
     "css/pages/archive.css"
@@ -133,6 +137,7 @@
     "css/components/loader.css",
     "css/components/update-notice.css",
     "css/components/modals/modal-base.css",
+    "css/components/modals/modal-list.css",
     "css/components/modals/match-modal.css",
     "css/pages/search.css"
   ]

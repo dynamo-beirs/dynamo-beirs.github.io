@@ -21,7 +21,7 @@ window.Papa ??= createRequire(import.meta.url)('../js/vendor/papaparse.min.js');
 
 const { parseCsvRows, parseDDMMYYYY, SHEET_URLS, seasonSheetUrl } = await import('../js/services/data-service.js');
 const { SEASONS, shortSeason } = await import('../js/services/seasons.js');
-const { locateAllTimePlayers, locateHeader, locateSeasonOverview, locateSeasonSheet, readTotals } = await import('../js/services/sheet-layout.js');
+const { locateAllTimePlayers, locateHeader, locateSeasonBlock, locateSeasonOverview, locateSeasonSheet, readTotals } = await import('../js/services/sheet-layout.js');
 const { monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP } = await import('../js/core/helpers.js');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -290,19 +290,10 @@ function checkOverview(rows, seasons, add) {
 
 /**
  * ALL TIME: per player the goals and matches of each season, and the totals the site shows.
- * The header has a block of seasons for the goals, closed with "D", and one for the matches, closed with "W".
  */
 function checkAllTimePlayers(rows, seasons, add) {
-    const cols     = locateAllTimePlayers(rows);
-    const header   = rows[cols.row].map(cell => cell.replace(/\s/g, '').toUpperCase());
-    const isSeason = cell => /^'\d\d-'\d\d$/.test(cell ?? '');
-    const blockOf  = end => {
-        const last  = header.findIndex((cell, i) => cell === end && isSeason(header[i - 1])) - 1;
-        const block = new Map();
-        for (let i = last; isSeason(header[i]); i--) block.set(header[i], i);
-        return block;
-    };
-    const blocks = [['goals', 'doelpunten', blockOf('D')], ['matches', 'wedstrijden', blockOf('W')]];
+    const cols   = locateAllTimePlayers(rows);
+    const blocks = [['goals', 'doelpunten', locateSeasonBlock(rows[cols.row], 'D')], ['matches', 'wedstrijden', locateSeasonBlock(rows[cols.row], 'W')]];
 
     const listed = new Map();
     for (let r = cols.row + 1; r < rows.length && !/^TOTAAL/i.test(rows[r][cols.name]); r++) {

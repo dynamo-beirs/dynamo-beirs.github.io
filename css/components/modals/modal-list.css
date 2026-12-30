@@ -1,0 +1,80 @@
+/* components/modals/MODAL-LIST.CSS: lists and buttons inside a modal */
+
+.modal-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.modal-list li {
+    padding: 0.6rem;
+    background: var(--nested-box);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-medium);
+    color: var(--dark-gray);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.modal-list li[hidden] { display: none; }
+
+.modal-list strong,
+.modal-list small { display: block; }
+
+.modal-list strong {
+    font-weight: 700;
+    font-size: var(--text-body);
+    line-height: 1.2;
+}
+
+.modal-list small {
+    margin-top: 0.1rem;
+    font-weight: 600;
+    font-size: var(--text-sm);
+    color: var(--medium-gray);
+}
+
+.modal-list-value {
+    flex-shrink: 0;
+    min-width: 64px;
+    padding: 0.3rem 0.6rem;
+    background: white;
+    border: 3px solid var(--dusty-blue);
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    font-size: var(--text-body);
+    line-height: 1.2;
+    text-align: center;
+}
+
+.modal-list .win  .modal-list-value { border-color: var(--light-green); }
+.modal-list .draw .modal-list-value { border-color: var(--golden-yellow); }
+.modal-list .loss .modal-list-value { border-color: var(--soft-coral); }
+
+.modal-btn {
+    display: block;
+    min-height: 44px;
+    margin: 0.8rem auto 0;
+    padding: 0.5rem 1.25rem;
+    background: white;
+    border: 3px solid var(--medium-gray);
+    border-radius: var(--radius-pill);
+    font: inherit;
+    font-weight: 700;
+    font-size: var(--text-sm);
+    color: var(--medium-gray);
+    cursor: pointer;
+    transition: var(--t-color);
+}
+
+@media (hover: hover) {
+    .modal-btn:hover {
+        background: var(--medium-gray);
+        color: white;
+    }
+}

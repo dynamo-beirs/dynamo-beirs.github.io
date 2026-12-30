@@ -10,31 +10,16 @@ import { canShareFile, matchKey, matchLink, shareFile, showNotice } from '../../
 import { fetchAllMatches } from '../../services/data-service.js';
 import { ModalBase } from './modal-base.js';
 
-const H2H_SHOWN = 5;     // matches in the head to head before "Toon alle"
-const H2H_WAIT  = 250;   // ms the window waits for the list of all matches, so that it does not grow while it opens
-
 class MatchModal extends ModalBase {
 
     constructor() {
         super('match');
-        this.current = null;   // the match in the window
         this.picture = null;   // { file, url } of the match, once it is made
     }
 
-    async show(matchData = {}, originEl = null) {
-        this.current     = matchData;
-        const allMatches = fetchAllMatches().catch(() => null);
-        this.allMatches  = await Promise.race([allMatches, new Promise(done => setTimeout(done, H2H_WAIT))]);
-        if (this.current !== matchData) return;   // another match was clicked in the meantime
+    _loadExtra() { return fetchAllMatches(); }
 
-        const opened = super.show(matchData, originEl);
-        if (!this.allMatches) {
-            const late = await allMatches;
-            await opened;
-            if (late && this.isInitialized && this.current === matchData) this.renderHeadToHead(matchData, late);
-        }
-        return opened;
-    }
+    _fillExtra(matchData, allMatches) { this.renderHeadToHead(matchData, allMatches); }
 
     _fill(matchData) {
         const {
@@ -66,7 +51,6 @@ class MatchModal extends ModalBase {
         if (modalContent) {
             modalContent.classList.toggle('upcoming-match', isUpcoming);
             this.renderContent(title, dateTime, season, stadium, goalscorers, score, isUpcoming, isHome, sponsor);
-            this.renderHeadToHead(matchData, this.allMatches);
             this.resetMatchImage(matchData);
             modalContent.scrollTop = 0;
 
@@ -250,26 +234,16 @@ class MatchModal extends ModalBase {
                 ${total('win', won, 'gewonnen')}${total('draw', drawn, 'gelijk')}${total('loss', lost, 'verloren')}
             </ul>
             <p class="h2h-note">Doelpunten: ${scored} voor, ${conceded} tegen</p>
-            <ul class="h2h-matches">${matches.map((match, i) => this.headToHeadItem(match, matchKey(match) === thisKey, i >= H2H_SHOWN)).join('')}</ul>
-            ${matches.length > H2H_SHOWN ? `<button type="button" class="modal-btn h2h-more">Toon alle ${matches.length} wedstrijden</button>` : ''}`;
-
-        const more = body.querySelector('.h2h-more');
-        more?.addEventListener('click', () => {
-            const rest = body.querySelectorAll('.h2h-matches [hidden]');
-            rest.forEach(item => { item.hidden = false; });
-            more.remove();
-            rest[0].tabIndex = -1;
-            rest[0].focus({ preventScroll: true });
-        });
+            ${this._listHtml(matches.map(match => this.headToHeadItem(match, matchKey(match) === thisKey)), `Toon alle ${matches.length} wedstrijden`)}`;
     }
 
-    headToHeadItem(match, isThisMatch, isHidden) {
+    headToHeadItem(match, isThisMatch) {
         const year    = match.dateTime.date.split('-')[2];
         const details = [match.isHome ? 'Thuis' : 'Uit', match.result, isThisMatch && 'deze wedstrijd'].filter(Boolean).join(', ');
         return `
-            <li class="${resultToClass(match.result)}"${isHidden ? ' hidden' : ''}>
+            <li class="${resultToClass(match.result)}">
                 <span><strong>${escapeHtml(`${match.dateTime.displayDate} ${year}`)}</strong><small>${escapeHtml(details)}</small></span>
-                <span class="h2h-score">${escapeHtml(match.score)}</span>
+                <span class="modal-list-value">${escapeHtml(match.score)}</span>
             </li>`;
     }
 }

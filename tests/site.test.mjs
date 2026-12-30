@@ -188,3 +188,25 @@ test('what a player did in the last match', async () => {
     const last = Object.fromEntries(readCurrentPlayers(rows).map(p => [p.name, p.lastMatch]));
     assert.deepEqual(last, { 'Jan Test': { played: false, goals: 0 }, 'Piet Proef': { played: true, goals: 2 } });
 });
+
+test('matches in which a player scored', async () => {
+    const { scoringRecord } = await import('../js/core/helpers.js');
+    const match   = (opponent, ...scorers) => ({ opponent, goalscorers: scorers.map(([player, goals]) => ({ player, goals })) });
+    const matches = [match('FC Alfa', ['Piet Proef', 2]), match('FC Beta', ['Jan Test', 1]), match('FC Alfa', ['PIET PROEF', 1], ['Jan Test', 1]), match('FC Gamma', ['Piet Proef', 1])];
+
+    const piet = scoringRecord(matches, 'PIET PROEF');
+    assert.deepEqual(piet.matches.map(m => [m.match.opponent, m.goals]), [['FC Alfa', 2], ['FC Alfa', 1], ['FC Gamma', 1]]);
+    assert.deepEqual([piet.favourites, piet.most], [['FC Alfa'], 3]);
+    assert.deepEqual(scoringRecord(matches, 'Jan Test').favourites, ['FC Beta', 'FC Alfa']);
+    assert.deepEqual(scoringRecord(matches, 'Niemand'), { matches: [], favourites: [], most: 0 });
+});
+
+test('all-time players with their numbers per season', async () => {
+    const { readAllTimePlayers } = await import('../js/services/data-service.js');
+    const { allTimePlayerRows }  = await import('./fixture.mjs');
+    const players = readAllTimePlayers(allTimePlayerRows());
+    assert.deepEqual(players.map(p => [p.name, p.seasons]), [
+        ['PIET PROEF', [{ season: "'26-'27", matches: 3, goals: 2 }]],
+        ['JAN TEST',   [{ season: "'26-'27", matches: 3, goals: 0 }]]
+    ]);
+});

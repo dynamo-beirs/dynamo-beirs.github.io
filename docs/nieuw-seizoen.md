@@ -82,5 +82,5 @@ Gaat er iets mis? Haal de nieuwe regel weer weg uit `seasons.js`. De site toont 
 ## Wat er vanzelf verandert
 
 - De **agenda** krijgt er de wedstrijden van het nieuwe seizoen bij. De vorige, vanaf 2026-2027, blijven erin staan met hun uitslag. Wie geabonneerd is, hoeft niets te doen.
-- **Gedeelde links** naar oude wedstrijden en spelers blijven werken. Van een speler die er niet meer bij is, toont de site alleen de all-timecijfers.
+- **Gedeelde links** naar oude wedstrijden en spelers blijven werken. Van een speler die er niet meer bij is, toont de site de all-timecijfers, de cijfers per seizoen en de wedstrijden waarin die scoorde.
 - De **vorm** (laatste 5 wedstrijden) toont nog resultaten van het vorige seizoen, tot er vijf nieuwe zijn.

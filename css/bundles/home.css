@@ -2431,6 +2431,125 @@ body.modal-open {
     text-align: center;
 }
 
+/* Head to Head */
+.modal-details:has(+ [hidden]) { margin-bottom: 0; }
+
+.h2h-totals,
+.h2h-matches {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.h2h-totals {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+}
+
+.h2h-totals li,
+.h2h-matches li {
+    padding: 0.6rem;
+    background: var(--nested-box);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-medium);
+    color: var(--dark-gray);
+}
+
+.h2h-totals li {
+    padding-inline: 0.25rem;
+    border-bottom: 3px solid var(--dusty-blue);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    text-align: center;
+}
+
+.h2h-totals strong {
+    display: block;
+    font-weight: 800;
+    font-size: var(--text-h3);
+    line-height: 1.2;
+}
+
+.h2h-note {
+    margin: 0;
+    font-weight: 600;
+    font-size: var(--text-body);
+    color: var(--dark-gray);
+    text-align: center;
+}
+
+.h2h-totals + .h2h-note { margin: 0.8rem 0; }
+
+.h2h-matches {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.h2h-matches li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.h2h-matches li[hidden] { display: none; }
+
+.h2h-matches strong,
+.h2h-matches small { display: block; }
+
+.h2h-matches strong {
+    font-weight: 700;
+    font-size: var(--text-body);
+    line-height: 1.2;
+}
+
+.h2h-matches small {
+    margin-top: 0.1rem;
+    font-weight: 600;
+    font-size: var(--text-sm);
+    color: var(--medium-gray);
+}
+
+.h2h-score {
+    flex-shrink: 0;
+    min-width: 64px;
+    padding: 0.3rem 0.6rem;
+    background: white;
+    border: 3px solid var(--dusty-blue);
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    font-size: var(--text-body);
+    line-height: 1.2;
+    text-align: center;
+}
+
+.h2h-totals .win,  .h2h-matches .win  .h2h-score { border-color: var(--light-green); }
+.h2h-totals .draw, .h2h-matches .draw .h2h-score { border-color: var(--golden-yellow); }
+.h2h-totals .loss, .h2h-matches .loss .h2h-score { border-color: var(--soft-coral); }
+
+.h2h-more {
+    display: block;
+    min-height: 44px;
+    margin: 0.8rem auto 0;
+    padding: 0.5rem 1.25rem;
+    background: white;
+    border: 3px solid var(--medium-gray);
+    border-radius: var(--radius-pill);
+    font: inherit;
+    font-weight: 700;
+    font-size: var(--text-sm);
+    color: var(--medium-gray);
+    cursor: pointer;
+    transition: var(--t-color);
+}
+
+.h2h-more:hover {
+    background: var(--medium-gray);
+    color: white;
+}
+
 /* Helpers */
 #matchCenterModal .modal-content > *:last-child {
     margin-bottom: 0 !important;

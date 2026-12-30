@@ -153,3 +153,14 @@ test('shared links find their match and player', async () => {
     assert.equal(findMatch(matches, 'onzin'), null);
     assert.equal(findPlayer([{ name: 'Jan Tést' }], 'jan-test').name, 'Jan Tést');
 });
+
+test('head to head counts every match against one opponent', async () => {
+    const { headToHead } = await import('../js/core/helpers.js');
+    const match = (opponent, isHome, score, result) => ({ title: isHome ? `Dynamo Beirs vs ${opponent}` : `${opponent} vs Dynamo Beirs`, isHome, score, result });
+    const matches = [match('FC Alfa', true, '3-1', 'winst'), match('FC Beta', true, '0-4', 'verlies'), match('FC alfa', false, '2-2', 'gelijk'), match('FC Alfa', false, '5-0', 'verlies')];
+
+    const { matches: found, ...totals } = headToHead(matches, 'FC Alfa');
+    assert.deepEqual(totals, { won: 1, drawn: 1, lost: 1, scored: 5, conceded: 8 });
+    assert.deepEqual(found, [matches[0], matches[2], matches[3]]);
+    assert.equal(headToHead(matches, 'FC Gamma').matches.length, 0);
+});

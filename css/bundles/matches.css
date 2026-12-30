@@ -2614,6 +2614,24 @@ body.modal-open {
     text-align: center;
 }
 
+/* Picture of the Result */
+.result-image { margin-bottom: var(--modal-pad); }
+
+.result-image .modal-btn { margin-top: 0; }
+
+.result-image-preview {
+    display: block;
+    width: 100%;
+    max-width: 320px;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    margin: 0 auto 0.8rem;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-medium);
+}
+
+.result-image-preview[hidden] { display: none; }
+
 /* Head to Head */
 .modal-details:has(+ [hidden]) { margin-bottom: 0; }
 
@@ -2712,7 +2730,7 @@ body.modal-open {
 .h2h-totals .draw, .h2h-matches .draw .h2h-score { border-color: var(--golden-yellow); }
 .h2h-totals .loss, .h2h-matches .loss .h2h-score { border-color: var(--soft-coral); }
 
-.h2h-more {
+.modal-btn {
     display: block;
     min-height: 44px;
     margin: 0.8rem auto 0;
@@ -2728,9 +2746,11 @@ body.modal-open {
     transition: var(--t-color);
 }
 
-.h2h-more:hover {
-    background: var(--medium-gray);
-    color: white;
+@media (hover: hover) {
+    .modal-btn:hover {
+        background: var(--medium-gray);
+        color: white;
+    }
 }
 
 /* Helpers */

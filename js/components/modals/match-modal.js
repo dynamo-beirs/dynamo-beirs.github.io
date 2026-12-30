@@ -6,7 +6,7 @@
  */
 
 import { escapeHtml, getOpponent, headToHead, resultToClass } from '../../core/helpers.js';
-import { matchKey, matchLink } from '../../core/share.js';
+import { canShareFile, matchKey, matchLink, shareFile, showNotice } from '../../core/share.js';
 import { fetchAllMatches } from '../../services/data-service.js';
 import { ModalBase } from './modal-base.js';
 
@@ -18,6 +18,7 @@ class MatchModal extends ModalBase {
     constructor() {
         super('match');
         this.current = null;   // the match in the window
+        this.picture = null;   // { file, url } of the result, once it is made
     }
 
     async show(matchData = {}, originEl = null) {
@@ -66,6 +67,7 @@ class MatchModal extends ModalBase {
             modalContent.classList.toggle('upcoming-match', isUpcoming);
             this.renderContent(title, dateTime, season, stadium, goalscorers, score, isUpcoming, isHome, sponsor);
             this.renderHeadToHead(matchData, this.allMatches);
+            this.resetResultImage(!isUpcoming && !!score && !!result);
             modalContent.scrollTop = 0;
 
             const sections = modalContent.querySelectorAll(
@@ -147,6 +149,13 @@ class MatchModal extends ModalBase {
         }
     }
 
+    /** [[name, goals], ...], every player once */
+    countGoals(goalscorers) {
+        const counts = {};
+        goalscorers.forEach(({ player, goals }) => { counts[player] = (counts[player] || 0) + goals; });
+        return Object.entries(counts);
+    }
+
     renderGoalscorers(goalscorers) {
         const list = this.modal.querySelector('#goalscorersList');
         if (!list) return;
@@ -157,25 +166,60 @@ class MatchModal extends ModalBase {
         }
 
         list.innerHTML = '';
-        const counts = {};
-
-        if (typeof goalscorers[0] === 'object') {
-            goalscorers.forEach(s => {
-                const name = s.player || s.name;
-                counts[name] = (counts[name] || 0) + (s.goals || 1);
-            });
-        } else {
-            goalscorers.forEach(name => {
-                counts[name] = (counts[name] || 0) + 1;
-            });
-        }
-
-        Object.entries(counts).forEach(([player, goals]) => {
+        this.countGoals(goalscorers).forEach(([player, goals]) => {
             const li     = document.createElement('li');
             li.className = 'goalscorer-item';
             li.innerHTML = `${'<i class="icon-futbol-solid"></i> '.repeat(goals)}${escapeHtml(player)}`;
             list.appendChild(li);
         });
+    }
+
+    /* Picture of the result: the first click makes it, the next one shares or saves it */
+
+    bindEvents() {
+        super.bindEvents();
+        this.modal.querySelector('.result-image-btn').addEventListener('click', () => {
+            if (this.picture) shareFile(this.picture.file, this.picture.url);
+            else this.makeResultImage();
+        });
+    }
+
+    resetResultImage(isPlayed) {
+        const section = this.modal.querySelector('#resultImage');
+        const button  = section.querySelector('.result-image-btn');
+        if (this.picture) URL.revokeObjectURL(this.picture.url);
+        this.picture = null;
+
+        section.hidden = !isPlayed;
+        section.querySelector('img').hidden = true;
+        button.disabled    = false;
+        button.textContent = 'Maak afbeelding van uitslag';
+    }
+
+    async makeResultImage() {
+        const match   = this.current;
+        const button  = this.modal.querySelector('.result-image-btn');
+        const preview = this.modal.querySelector('.result-image-preview');
+        button.disabled    = true;
+        button.textContent = 'Even geduld...';
+
+        try {
+            const { createResultImage, imageLabel } = await import('../result-image.js');
+            const file = await createResultImage(match, this.countGoals(match.goalscorers ?? []));
+            if (this.current !== match) return;   // another match was opened in the meantime
+
+            this.picture       = { file, url: URL.createObjectURL(file) };
+            preview.src        = this.picture.url;
+            preview.alt        = imageLabel(match);
+            preview.hidden     = false;
+            button.textContent = canShareFile(file) ? 'Deel afbeelding' : 'Bewaar afbeelding';
+        } catch (error) {
+            console.error('Failed to make the picture:', error);
+            if (this.current !== match) return;
+            showNotice('De afbeelding kon niet worden gemaakt. Probeer het opnieuw.');
+            button.textContent = 'Maak afbeelding van uitslag';
+        }
+        button.disabled = false;
     }
 
     /* Head to Head */
@@ -201,7 +245,7 @@ class MatchModal extends ModalBase {
             </ul>
             <p class="h2h-note">Doelpunten: ${scored} voor, ${conceded} tegen</p>
             <ul class="h2h-matches">${matches.map((match, i) => this.headToHeadItem(match, matchKey(match) === thisKey, i >= H2H_SHOWN)).join('')}</ul>
-            ${matches.length > H2H_SHOWN ? `<button type="button" class="h2h-more">Toon alle ${matches.length} wedstrijden</button>` : ''}`;
+            ${matches.length > H2H_SHOWN ? `<button type="button" class="modal-btn h2h-more">Toon alle ${matches.length} wedstrijden</button>` : ''}`;
 
         const more = body.querySelector('.h2h-more');
         more?.addEventListener('click', () => {

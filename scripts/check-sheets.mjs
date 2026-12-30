@@ -49,7 +49,7 @@ export function cellName(row, col) {
     return `${letters}${row + 1}`;
 }
 
-const isNumber = cell => /^[+-]?\d+$/.test(cell ?? '');
+const isNumber = cell => /^[+-]?\d+([.,]0+)?$/.test(cell ?? '');   // "3.00" is only another cell format
 const isPresent = cell => /^(true|waar)$/i.test(cell ?? '');
 const toCount  = cell => Math.abs(parseInt(cell, 10)) || 0;   // losses and goals against can be written as -3
 

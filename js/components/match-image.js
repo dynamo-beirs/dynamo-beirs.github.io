@@ -1,11 +1,12 @@
 /**
- * components/result-image.js — Picture of a result, to post on Instagram
+ * components/match-image.js — Picture of a match, to post on Instagram
  *
- * Draws a 1080x1350 picture (4:5) with the score, the scorers and the match ball sponsor.
+ * Draws a 1080x1350 picture (4:5): the score and the scorers of a played match, or the day,
+ * the time and the stadium of a match to come. Both with the match ball sponsor.
  * Loaded by the match window when someone asks for the picture.
  */
 
-import { getOpponent, resultToClass } from '../core/helpers.js';
+import { getOpponent, parseDate, resultToClass } from '../core/helpers.js';
 import { matchKey } from '../core/share.js';
 
 const WIDTH  = 1080;
@@ -42,7 +43,8 @@ function drawText(ctx, text, y, { size, weight, color, maxWidth = WIDTH - 2 * MA
     ctx.fillText(text, CENTER, y);
 }
 
-function drawScore(ctx, score, y, tone) {
+/** The score or the kick-off time, in a rounded box. */
+function drawBox(ctx, text, y, tone) {
     ctx.beginPath();
     ctx.roundRect(CENTER - 210, y - 85, 420, 170, 85);
     ctx.fillStyle = 'white';
@@ -50,7 +52,7 @@ function drawScore(ctx, score, y, tone) {
     ctx.lineWidth   = 12;
     ctx.strokeStyle = tone;
     ctx.stroke();
-    drawText(ctx, score.replace('-', ' - '), y + 8, { size: 110, weight: 800, color: token('--dark-gray'), maxWidth: 340 });
+    drawText(ctx, text, y + 8, { size: 110, weight: 800, color: token('--dark-gray'), maxWidth: 340 });
 }
 
 /** The scorers between two heights: smaller letters when there are many. */
@@ -77,15 +79,49 @@ function drawSponsor(ctx, sponsor, logo, y) {
     ctx.drawImage(logo, CENTER - w / 2, y + 80 - h / 2, w, h);
 }
 
+/** "zondag 17 januari" */
+const fullDate = ({ date }) => parseDate(date).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+
+function drawTeams(ctx, title, y) {
+    const [home, away] = title.split(' vs ');
+    drawText(ctx, home, y, { size: 68, weight: 800, color: token('--dark-gray') });
+    drawText(ctx, 'vs', y + 64, { size: 34, weight: 600, color: token('--medium-gray') });
+    drawText(ctx, away, y + 128, { size: 68, weight: 800, color: token('--dark-gray') });
+}
+
+function drawResult(ctx, match, scorers) {
+    const { title, score, result, dateTime, stadium, sponsor } = match;
+    const year = matchKey(match).slice(0, 4);
+
+    ctx.save();
+    if (!scorers.length) ctx.translate(0, sponsor ? 80 : 160);   // nothing below the date: use the space
+    drawTeams(ctx, title, 140);
+    drawBox(ctx, score.replace('-', ' - '), 430, token(RESULT_TONE[resultToClass(result)]));
+    drawText(ctx, [`${dateTime.displayDate} ${year}`, stadium].filter(Boolean).join(', '), 565, { size: 32, weight: 600, color: token('--medium-gray') });
+    ctx.restore();
+
+    drawScorers(ctx, scorers, 595, sponsor ? 830 : LOGO_TOP - 20);
+}
+
+function drawAnnouncement(ctx, { title, dateTime, stadium, sponsor }) {
+    ctx.save();
+    if (!sponsor) ctx.translate(0, 90);
+    drawText(ctx, 'Komende wedstrijd', 100, { size: 38, weight: 700, color: token('--dynamo-red') });
+    drawTeams(ctx, title, 205);
+    drawBox(ctx, dateTime.time, 495, token('--dusty-blue'));
+    drawText(ctx, fullDate(dateTime), 650, { size: 50, weight: 700, color: token('--dark-gray') });
+    drawText(ctx, stadium, 720, { size: 38, weight: 600, color: token('--medium-gray') });
+    ctx.restore();
+}
+
 /**
- * match     a played match
+ * match     a played match, or one to come (isUpcoming)
  * scorers   [[name, goals], ...]
  * Returns the picture as a PNG file.
  */
-export async function createResultImage(match, scorers) {
-    const { title, score, result, dateTime, stadium, sponsor } = match;
-    const [home, away] = title.split(' vs ');
-    const words = [title, sponsor?.name, ...scorers.map(([name]) => name)].join('');
+export async function createMatchImage(match, scorers) {
+    const { title, stadium, sponsor, isUpcoming } = match;
+    const words = [title, stadium, sponsor?.name, ...scorers.map(([name]) => name)].join('');
 
     const [clubLogo, sponsorLogo] = await Promise.all([
         loadImage(LOGO),
@@ -108,27 +144,21 @@ export async function createResultImage(match, scorers) {
     const logoWidth = LOGO_HEIGHT * clubLogo.naturalWidth / clubLogo.naturalHeight;
     ctx.drawImage(clubLogo, CENTER - logoWidth / 2, LOGO_TOP, logoWidth, LOGO_HEIGHT);
 
-    const dark = token('--dark-gray');
-    const gray = token('--medium-gray');
-    const year = matchKey(match).slice(0, 4);
-
-    ctx.save();
-    if (!scorers.length) ctx.translate(0, sponsor ? 80 : 160);   // nothing below the date: use the space
-    drawText(ctx, home, 140, { size: 68, weight: 800, color: dark });
-    drawText(ctx, 'vs', 204, { size: 34, weight: 600, color: gray });
-    drawText(ctx, away, 268, { size: 68, weight: 800, color: dark });
-    drawScore(ctx, score, 430, token(RESULT_TONE[resultToClass(result)]));
-    drawText(ctx, [`${dateTime.displayDate} ${year}`, stadium].filter(Boolean).join(', '), 565, { size: 32, weight: 600, color: gray });
-    ctx.restore();
-
-    drawScorers(ctx, scorers, 595, sponsor ? 830 : LOGO_TOP - 20);
+    if (isUpcoming) drawAnnouncement(ctx, match);
+    else drawResult(ctx, match, scorers);
     if (sponsor) drawSponsor(ctx, sponsor, sponsorLogo, 860);
     drawText(ctx, window.location.host, HEIGHT - FOOTER / 2, { size: 32, weight: 600, color: 'white' });
 
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('No picture');
-    return new File([blob], `${matchKey(match)}.png`, { type: 'image/png' });
+    return new File([blob], `${matchKey(match)}${isUpcoming ? '-aankondiging' : ''}.png`, { type: 'image/png' });
 }
 
 /** What the picture shows, for people who cannot see it. */
-export const imageLabel = match => `Uitslag tegen ${getOpponent(match)}: ${match.title.replace(' vs ', ' - ')} ${match.score}`;
+export function imageLabel(match) {
+    const { title, score, dateTime, stadium, isUpcoming } = match;
+    const teams = title.replace(' vs ', ' - ');
+    return isUpcoming
+        ? `Aankondiging: ${teams}, ${fullDate(dateTime)} om ${dateTime.time}, ${stadium}`
+        : `Uitslag tegen ${getOpponent(match)}: ${teams} ${score}`;
+}

@@ -14,18 +14,16 @@ Heeft het haast? Ga op GitHub naar **Actions > Snapshot > Run workflow**. Binnen
 
 ## Na elke wedstrijd
 
-Op het SZN-tabblad van dit seizoen, in de kolom van de wedstrijd:
+Je vult alleen het SZN-tabblad van dit seizoen in, in de kolom van de wedstrijd. Alle andere tabbladen nemen het vanzelf over.
 
 - [ ] **GEBEURTENIS**: `Winst`, `Gelijk` of `Verlies`. Ging de wedstrijd niet door: `Afgelast` of `Uitgesteld`.
 - [ ] **DOELPUNTEN VOOR** en **DOELPUNTEN TEGEN**.
 - [ ] **DOELPUNTENMAKERS**, met een puntkomma ertussen: `Jan Test (x2); Piet Proef`. Een doelpunt van de tegenstander in eigen doel: `Eigen doelpunt`. Niet gescoord: `/`.
 - [ ] De **vinkjes** van wie meespeelde. Wie scoorde, moet ook aangevinkt zijn.
 
-Kijk ook na of de wedstrijd met de juiste score op **WEDSTRIJDEN** staat.
-
 Zolang de uitslag ontbreekt, toont de site "Uitslag volgt", hoogstens 14 dagen.
 
-Wordt een wedstrijd verplaatst? Pas DATUM en TIJD aan op het SZN-tabblad en op WEDSTRIJDEN. De agenda en gedeelde links volgen vanzelf.
+Wordt een wedstrijd verplaatst? Pas DATUM en TIJD aan op het SZN-tabblad. De agenda en gedeelde links volgen vanzelf.
 
 ## Andere taken
 

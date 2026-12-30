@@ -35,17 +35,17 @@ Maak een kopie van `STAT '26-'27`, noem ze `STAT '27-'28` en laat ze rekenen met
 
 ## 2. De gezamenlijke tabbladen
 
-Deze tabbladen lopen over alle seizoenen heen en kennen het nieuwe seizoen niet vanzelf.
+Tijdens het seizoen vullen deze tabbladen zichzelf aan vanuit de SZN-tabbladen. Bij een nieuw seizoen moet je ze één keer naar het nieuwe tabblad `SZN '27-'28` laten verwijzen.
 
 | Tabblad | Wat je doet | Wat er misgaat als je het vergeet |
 |---|---|---|
 | **VGL** | Een rij `'27-'28` toevoegen, boven de rij MAX | Het seizoen ontbreekt in de grafieken van het archief |
-| **WEDSTRIJDEN** | De nieuwe wedstrijden onderaan toevoegen, met een datum als `13-09-2027` | Ze staan niet op de zoekpagina. Een jaar later, als het seizoen in het archief zit, werken hun gedeelde links ook niet meer |
+| **WEDSTRIJDEN** | De formules onderaan doortrekken voor de nieuwe wedstrijden, met een verwijzing naar `SZN '27-'28` | Ze staan niet op de zoekpagina. Een jaar later, als het seizoen in het archief zit, werken hun gedeelde links ook niet meer |
 | **ALL TIME** | Kolommen voor `'27 - '28` toevoegen in elk blok, ze meetellen in de totalen en nieuwe spelers toevoegen | De totalen van de spelers blijven stilstaan |
 | **ALL TIME STAT** | Nakijken dat het nieuwe seizoen meetelt | De all-timecijfers van de ploeg blijven stilstaan |
 | **HOME** | De verwijzingen naar het nieuwe seizoen aanpassen | Niets op de site: dit tabblad is alleen voor jezelf |
 
-Test het meteen: zet in `SZN '27-'28` even één verzonnen uitslag met een doelpuntenmaker en een vinkje. Verandert het totaal in STAT, VGL, ALL TIME en ALL TIME STAT mee? Haal de proef daarna weer weg.
+Test het meteen: zet in `SZN '27-'28` even één verzonnen uitslag met een doelpuntenmaker en een vinkje. Verandert het totaal in STAT, VGL, ALL TIME en ALL TIME STAT mee, en staat de uitslag op WEDSTRIJDEN? Haal de proef daarna weer weg.
 
 Titels in de sheets niet hernoemen (DATUM, TIJD, STADION, DOELPUNTEN VOOR ...): de site zoekt daarop. Rijen en kolommen toevoegen mag.
 

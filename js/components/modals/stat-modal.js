@@ -9,35 +9,10 @@ import { ModalBase } from './modal-base.js';
 
 class StatModal extends ModalBase {
     constructor() {
-        super();
+        super('stat');
     }
 
-    async _load() {
-        const placeholder = document.getElementById('stat-modal-placeholder');
-        if (!placeholder) return;
-
-        try {
-            const response = await fetch('/html/components/modals/stat-modal.html');
-            placeholder.innerHTML = await response.text();
-
-            this.modal = document.getElementById('statModal');
-            if (this.modal) {
-                this.bindEvents();
-                this.isInitialized = true;
-            }
-        } catch (error) {
-            console.error('Failed to load stat modal:', error);
-        }
-    }
-
-    // Required by ModalBase.bindEvents() to enable closing via button/Escape key
-    close() {
-        this._animateClose();
-    }
-
-    show(config, originEl = null) {
-        if (!this.modal) return;
-
+    _fill(config) {
         const { title, headerIconHtml, theme, data } = config;
 
         // Apply theme color
@@ -87,8 +62,6 @@ class StatModal extends ModalBase {
                 });
             }
         }
-
-        this._animateOpen(originEl);
     }
 }
 

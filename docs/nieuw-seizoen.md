@@ -82,5 +82,5 @@ Gaat er iets mis? Haal de nieuwe regel weer weg uit `seasons.js`. De site toont 
 ## Wat er vanzelf verandert
 
 - De **agenda** bevat vanaf dan alleen de wedstrijden van het nieuwe seizoen, zodra er minstens één ingevuld is. Wie geabonneerd is, hoeft niets te doen.
-- **Gedeelde links** naar oude wedstrijden blijven werken. Links naar spelers die er niet meer bij zijn, geven "Deze speler is niet gevonden".
+- **Gedeelde links** naar oude wedstrijden en spelers blijven werken. Van een speler die er niet meer bij is, toont de site alleen de all-timecijfers.
 - De **vorm** (laatste 5 wedstrijden) toont nog resultaten van het vorige seizoen, tot er vijf nieuwe zijn.

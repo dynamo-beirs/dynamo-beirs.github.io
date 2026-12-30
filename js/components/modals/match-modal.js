@@ -12,35 +12,10 @@ import { ModalBase } from './modal-base.js';
 class MatchModal extends ModalBase {
 
     constructor() {
-        super();
+        super('match');
     }
 
-    /* Initialization */
-
-    async _load() {
-
-        const placeholder = document.getElementById('match-modal-placeholder');
-        if (!placeholder) return;
-
-        try {
-            const response = await fetch('/html/components/modals/match-modal.html');
-            placeholder.innerHTML = await response.text();
-
-            this.modal = document.getElementById('matchCenterModal');
-            if (this.modal) {
-                this.bindEvents();
-                this.isInitialized = true;
-            }
-        } catch (error) {
-            console.error('Failed to load match modal:', error);
-        }
-    }
-
-    /* Modal Control */
-
-    show(matchData = {}, originEl = null) {
-        if (!this.modal) return;
-
+    _fill(matchData) {
         const {
             title       = 'Wedstrijddetails',
             dateTime    = {},
@@ -84,12 +59,6 @@ class MatchModal extends ModalBase {
                 }
             });
         }
-
-        this._animateOpen(originEl);
-    }
-
-    close() {
-        this._animateClose();
     }
 
     /* Content Population */

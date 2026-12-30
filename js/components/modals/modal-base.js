@@ -2,14 +2,21 @@
  * components/modals/modal-base.js — Modal base class
  *
  * Abstract base class for FLIP-animated overlay modals.
- * Provides shared open/close animations, event binding, and cleanup logic.
+ * Provides loading, shared open/close animations, event binding, and cleanup logic.
+ *
+ * An open modal is a step in the browser history, so the back button (or the back gesture
+ * on a phone) closes it instead of leaving the page.
  */
 
-import { share } from '../../core/share.js';
+import { forgetSharedKey, share, showNotice } from '../../core/share.js';
+
+let openModal = null;
 
 export class ModalBase {
 
-    constructor() {
+    /** name: 'match' for match-modal.html and #match-modal-placeholder */
+    constructor(name) {
+        this.name          = name;
         this.modal         = null;
         this.isInitialized = false;
         this.originEl      = null;
@@ -18,7 +25,6 @@ export class ModalBase {
     }
 
     /* Initialization
-       Subclasses implement _load() (fetch the partial, bind events, set isInitialized).
        init() is safe to call any number of times, also concurrently (the modal modules
        init themselves on DOMContentLoaded and page scripts may call init() as well):
        all callers share a single load instead of fetching the partial twice. */
@@ -34,7 +40,43 @@ export class ModalBase {
         return this._initPromise;
     }
 
-    async _load() {}
+    async _load() {
+        const placeholder = document.getElementById(`${this.name}-modal-placeholder`);
+        if (!placeholder) return;
+
+        try {
+            const response = await fetch(`/html/components/modals/${this.name}-modal.html`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            placeholder.innerHTML = await response.text();
+
+            this.modal = placeholder.querySelector('.modal-overlay');
+            this.bindEvents();
+            this.isInitialized = true;
+        } catch (error) {
+            console.error(`Failed to load ${this.name} modal:`, error);
+        }
+    }
+
+    /* Open and Close
+       Subclasses implement _fill(data): put the data in the modal. */
+
+    async show(data = {}, originEl = null) {
+        if (!this.isInitialized) await this.init();
+        if (!this.isInitialized) { showNotice('Het venster kon niet worden geladen. Probeer het opnieuw.'); return; }
+
+        this._fill(data);
+        this._animateOpen(originEl);
+
+        openModal = this;
+        if (!history.state?.modal) history.pushState({ modal: true }, '');   // already there after a reload
+    }
+
+    close() {
+        if (!this.modal?.classList.contains('show')) return;
+        this._animateClose();
+        if (history.state?.modal) history.back();   // popstate below does the rest
+        else forgetSharedKey();
+    }
 
     /* Shared Event Binding */
 
@@ -182,3 +224,10 @@ export class ModalBase {
         if (content) content.getAnimations().forEach(a => a.cancel());
     }
 }
+
+window.addEventListener('popstate', () => {
+    if (history.state?.modal) return;   // forward button: the modal stays closed
+    openModal?._animateClose();         // does nothing when it is closed already
+    openModal = null;
+    forgetSharedKey();                  // a reload must not open the modal again
+});

@@ -688,10 +688,10 @@ section.pb-0 { padding-bottom: 0; }
 :is(
     .stat-card, .contact-card, .countdown-box,
     .match-sponsor-link, .player-card, .stat-category,
-    .record-category, .modal-section:not(.has-links), .stat-modal-item, .goalscorers-section,
+    .record-category, .modal-section:not(.has-links), .stat-modal-item, a.goalscorer-item,
     .score-display, #modalSponsorLink, .season-stats-section,
     .all-time-stats-section:not(.has-links), .podium-block, .match-card,
-    .form-result, .modal-list a, .overview-section .stat-card
+    .form-result, .modal-list a, .next-match-btn, .overview-section .stat-card
 ) {
     --current-hover-scale: var(--hover-scale);
     will-change: transform;
@@ -703,10 +703,10 @@ section.pb-0 { padding-bottom: 0; }
 :is(
     .stat-card, .contact-card, .countdown-box,
     .match-sponsor-link, .player-card, .stat-category,
-    .record-category, .modal-section:not(.has-links), .stat-modal-item, .goalscorers-section,
+    .record-category, .modal-section:not(.has-links), .stat-modal-item, a.goalscorer-item,
     .score-display, #modalSponsorLink, .season-stats-section,
     .all-time-stats-section:not(.has-links), .podium-block, .match-card,
-    .form-result, .modal-list a, .overview-section .stat-card
+    .form-result, .modal-list a, .next-match-btn, .overview-section .stat-card
 ):hover {
     box-shadow: var(--shadow-hover);
     transform: scale(var(--current-hover-scale)) !important;
@@ -750,10 +750,10 @@ section.pb-0 { padding-bottom: 0; }
     :is(
         .stat-card, .contact-card, .countdown-box,
         .match-sponsor-link, .player-card, .stat-category,
-        .record-category, .modal-section:not(.has-links), .stat-modal-item, .goalscorers-section,
+        .record-category, .modal-section:not(.has-links), .stat-modal-item, a.goalscorer-item,
         .score-display, #modalSponsorLink, .season-stats-section,
         .all-time-stats-section:not(.has-links), .podium-block, .match-card,
-        .form-result, .modal-list a, .overview-section .stat-card, .timeline-item
+        .form-result, .modal-list a, .next-match-btn, .overview-section .stat-card, .timeline-item
     ):hover {
         box-shadow: var(--shadow-hover);
         transform: none !important;
@@ -1559,9 +1559,22 @@ body {
 
 .upcoming-match-name h3 {
     margin: 0;
+    min-height: calc(1lh + 1rem);   /* room for the button: the page does not shift when it arrives */
     font-weight: 600;
     font-size: var(--text-lg);
     color: var(--dark-gray);
+}
+
+/* Opens the window of the match */
+.next-match-btn {
+    padding: 0.5rem 1.2rem;
+    background: white;
+    border: 0;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-medium);
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
 }
 
 /* Match Sponsor Block */
@@ -2608,6 +2621,7 @@ body.modal-open {
 }
 
 .goalscorer-item {
+    text-decoration: none;
     display: flex;
     align-items: center;
     justify-content: center;

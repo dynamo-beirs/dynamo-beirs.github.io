@@ -54,6 +54,30 @@
     text-align: center;
 }
 
+/* The link of the name covers the whole row */
+.scorer-row,
+.player-row {
+    position: relative;
+}
+
+.player-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.player-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.player-link:focus-visible { outline: none; }
+
+.player-link:focus-visible::after {
+    outline: 3px solid var(--dark-gray);
+    outline-offset: -3px;
+}
+
 /* Rank Badge */
 .scorer-rank,
 .player-rank {
@@ -95,7 +119,7 @@
 .table-cell.player-position,
 .table-cell.scorer-position {
     position: relative;
-    cursor: pointer;
+    z-index: 1;   /* above the link, for the tooltip */
 }
 
 .table-cell.player-position .tooltip,

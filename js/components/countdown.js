@@ -5,7 +5,7 @@
  * (#countdown, #next-match-title, #home-match-sponsor).
  */
 
-import { kickoffTime, MATCH_MINUTES } from '../core/helpers.js';
+import { escapeHtml, kickoffTime, MATCH_MINUTES } from '../core/helpers.js';
 
 /* Internal Module State */
 
@@ -42,7 +42,9 @@ function showNextMatch() {
         return;
     }
 
-    titleEl.textContent = targetMatch.title;
+    titleEl.innerHTML = `<button type="button" class="next-match-btn" aria-haspopup="dialog">${escapeHtml(targetMatch.title)}</button>`;
+    const button = titleEl.firstElementChild;
+    button.addEventListener('click', () => window.matchModal?.show({ ...targetMatch, isUpcoming: true }, button));
 
     if (targetDate <= now) {
         countdownEl.style.display = 'none';

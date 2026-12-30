@@ -60,9 +60,22 @@
 
 .upcoming-match-name h3 {
     margin: 0;
+    min-height: calc(1lh + 1rem);   /* room for the button: the page does not shift when it arrives */
     font-weight: 600;
     font-size: var(--text-lg);
     color: var(--dark-gray);
+}
+
+/* Opens the window of the match */
+.next-match-btn {
+    padding: 0.5rem 1.2rem;
+    background: white;
+    border: 0;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-medium);
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
 }
 
 /* Match Sponsor Block */

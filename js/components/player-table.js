@@ -7,6 +7,7 @@
 
 import { clickOnKeys } from '../core/a11y.js';
 import { escapeHtml, POSITION_ICON_MAP, POSITION_LABEL_MAP } from '../core/helpers.js';
+import { playerLink } from '../core/share.js';
 
 /* Table Header */
 
@@ -133,7 +134,8 @@ function bindSortableHeaders(container, selected, render) {
 
 /* Rows */
 
-function buildPlayerRow(player, index, rowClass, prefix) {
+function buildPlayerRow(player, index, rowClass, prefix, hasProfile) {
+    const name = escapeHtml(player.name);
     const avg = player.matches === 0 ? '0.00' : (player.goals / player.matches).toFixed(2);
 
     const row = document.createElement('div');
@@ -146,7 +148,7 @@ function buildPlayerRow(player, index, rowClass, prefix) {
             ${POSITION_ICON_MAP[player.position] || ''}
             <span class="tooltip">${POSITION_LABEL_MAP[player.position] || ''}</span>
         </div>
-        <div role="cell" class="table-cell ${prefix}-name">${escapeHtml(player.name)}</div>
+        <div role="cell" class="table-cell ${prefix}-name">${hasProfile(player) ? `<a class="player-link" href="${escapeHtml(playerLink(player))}">${name}</a>` : name}</div>
         <div role="cell" class="table-cell ${prefix}-goals">${player.goals}</div>
         <div role="cell" class="table-cell ${prefix}-matches">${player.matches}</div>
         <div role="cell" class="table-cell ${prefix}-avg-goals">${avg}</div>
@@ -164,9 +166,11 @@ function buildPlayerRow(player, index, rowClass, prefix) {
  *   dropdown   the sort dropdown that belongs to it
  *   rowClass   class of the rows; its first word is also used in the cell classes
  *   players    { name, position, goals, matches }
+ *   hasProfile whose name is a link. The players page knows this season's team, and of the others
+ *              only who has played a match.
  */
-export function renderPlayerTable({ id, container, dropdown, rowClass, players }) {
-    const render   = () => renderPlayerTable({ id, container, dropdown, rowClass, players });
+export function renderPlayerTable({ id, container, dropdown, rowClass, players, hasProfile = player => player.matches > 0 }) {
+    const render   = () => renderPlayerTable({ id, container, dropdown, rowClass, players, hasProfile });
     const selected = dropdown.querySelector('.selected');
     const sorted   = sortPlayers(players, selected.dataset.value);
 
@@ -177,7 +181,7 @@ export function renderPlayerTable({ id, container, dropdown, rowClass, players }
 
     const list = container.lastElementChild;
     if (sorted.length === 0) list.innerHTML = '<div class="empty-state-message">Geen data beschikbaar.</div>';
-    sliceForTable(sorted, id).forEach((player, i) => list.appendChild(buildPlayerRow(player, i, rowClass, rowClass.split('-')[0])));
+    sliceForTable(sorted, id).forEach((player, i) => list.appendChild(buildPlayerRow(player, i, rowClass, rowClass.split('-')[0], hasProfile)));
 
     appendTableToggle(container, id, sorted.length, 10, render);
     bindSortableHeaders(container, selected, render);

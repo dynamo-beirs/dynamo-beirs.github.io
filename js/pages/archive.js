@@ -8,7 +8,8 @@
 /* Imports */
 
 import { animateOnScroll } from '../core/animations.js';
-import { calcWinMargin, calcLossMargin, parseDate } from '../core/helpers.js';
+import { calcWinMargin, calcLossMargin, escapeHtml, parseDate, slug } from '../core/helpers.js';
+import { findPlayer, playerLink } from '../core/share.js';
 import { LineGraph } from '../components/line-graph.js';
 import { fetchSeason, fetchSeasonOverview } from '../services/data-service.js';
 import { SEASONS, shortSeason } from '../services/seasons.js';
@@ -220,7 +221,7 @@ async function loadSeasonData(seasonString) {
         archivePlayers = season.players;
         archiveMatches = season.matches;
 
-        renderGoldenShoe(season.goldenShoe);
+        renderGoldenShoe(season.goldenShoe, season.players);
         renderSeasonStats(season.stats);
         resetTableState('archive-players');
         renderArchivePlayers();
@@ -245,16 +246,20 @@ async function loadSeasonData(seasonString) {
 
 /* Rendering */
 
-function renderGoldenShoe(shoeData) {
+function renderGoldenShoe(shoeData, players) {
     const section = document.getElementById('archive-golden-shoe-section');
     if (!section) return;
 
     if (!shoeData) { section.classList.add('hidden'); return; }
 
     section.classList.remove('hidden');
-    document.getElementById('shoe-gold-name').textContent   = shoeData.gold;
-    document.getElementById('shoe-silver-name').textContent = shoeData.silver;
-    document.getElementById('shoe-bronze-name').textContent = shoeData.bronze;
+    for (const shoe of ['gold', 'silver', 'bronze']) {
+        const name   = shoeData[shoe];
+        const player = findPlayer(players, slug(name));   // none as long as it is "?"
+        document.getElementById(`shoe-${shoe}-name`).innerHTML = player?.matches > 0
+            ? `<a class="podium-link" href="${escapeHtml(playerLink(player))}">${escapeHtml(name)}</a>`
+            : escapeHtml(name);
+    }
 }
 
 function renderSeasonStats(stats) {

@@ -31,18 +31,21 @@ class StatModal extends ModalBase {
         } else {
             data.forEach(item => {
                 const li = document.createElement('li');
-                li.className = 'stat-modal-item';
 
                 const subtitleHtml = item.subtitle ? `<small>${escapeHtml(item.subtitle)}</small>` : '';
 
+                // A match or player opens; a team has no page of its own
+                const tag = item.href ? 'a' : 'div';
                 li.innerHTML = `
-                    <div class="stat-item-left">
-                        <div class="stat-item-info">
-                            <strong>${escapeHtml(item.title)}</strong>
-                            ${subtitleHtml}
-                        </div>
-                    </div>
-                    <div class="stat-badge">${escapeHtml(item.badge)}</div>
+                    <${tag} class="stat-modal-item"${item.href ? ` href="${escapeHtml(item.href)}"` : ''}>
+                        <span class="stat-item-left">
+                            <span class="stat-item-info">
+                                <strong>${escapeHtml(item.title)}</strong>
+                                ${subtitleHtml}
+                            </span>
+                        </span>
+                        <span class="stat-badge">${escapeHtml(item.badge)}</span>
+                    </${tag}>
                 `;
                 listEl.appendChild(li);
             });

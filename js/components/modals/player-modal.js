@@ -12,34 +12,10 @@ import { playerLink } from '../../core/share.js';
 class PlayerModal extends ModalBase {
 
     constructor() {
-        super();
+        super('player');
     }
 
-    /* Initialization */
-
-    async _load() {
-
-        try {
-            const response  = await fetch('/html/components/modals/player-modal.html');
-            const modalHTML = await response.text();
-
-            const placeholder = document.getElementById('player-modal-placeholder');
-            if (placeholder) {
-                placeholder.innerHTML = modalHTML;
-                this.modal = document.getElementById('playerModal');
-                this.bindEvents();
-                this.isInitialized = true;
-            }
-        } catch (error) {
-            console.error('Failed to load player modal:', error);
-        }
-    }
-
-    /* Modal Control */
-
-    show(playerData = {}, originEl = null) {
-        if (!this.modal) return;
-
+    _fill(playerData) {
         const {
             name            = 'Onbekende speler',
             position        = '',
@@ -47,7 +23,8 @@ class PlayerModal extends ModalBase {
             gamesThisSeason = 0,
             gamesTotal      = 0,
             goalsThisSeason = 0,
-            goalsTotal      = 0
+            goalsTotal      = 0,
+            isFormer        = false   // not in this season's team: only the all-time numbers are known
         } = playerData;
 
         this.shared = { text: `${formatName(name)} - Dynamo Beirs`, url: playerLink({ name }) };
@@ -57,14 +34,10 @@ class PlayerModal extends ModalBase {
             modalContent.classList.remove('goalkeeper', 'defender', 'midfielder', 'attacker');
             modalContent.classList.add(position.toLowerCase());
             this.renderContent(name, position, flagSrc, gamesThisSeason, gamesTotal, goalsThisSeason, goalsTotal);
+            modalContent.querySelector('.season-stats-section').style.display = isFormer ? 'none' : '';
+            modalContent.querySelector('#nationalityFlag').style.display      = isFormer ? 'none' : '';
             modalContent.scrollTop = 0;
         }
-
-        this._animateOpen(originEl);
-    }
-
-    close() {
-        this._animateClose();
     }
 
     /* Content Population */

@@ -2,7 +2,7 @@
  * core/share.js — Links that open one match or player
  *
  *   /html/matches.html?wedstrijd=2026-12-13-thuis-fc-royal    every match, also of past seasons
- *   /html/players.html?speler=voornaam-naam                   players of this season
+ *   /html/players.html?speler=voornaam-naam                   every player, also of past seasons
  *
  * The share button in the match and player windows makes them, the two pages open them.
  */
@@ -48,6 +48,15 @@ export const findPlayer = (players, key) => players.find(player => slug(player.n
 
 /** Value of ?name=... in the address, or null. */
 export const sharedKey = name => new URLSearchParams(window.location.search).get(name);
+
+/** Takes the shared match or player out of the address, for when its window is closed. */
+export function forgetSharedKey() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('wedstrijd') && !url.searchParams.has('speler')) return;
+    url.searchParams.delete('wedstrijd');
+    url.searchParams.delete('speler');
+    history.replaceState(history.state, '', url);
+}
 
 /* Sharing */
 

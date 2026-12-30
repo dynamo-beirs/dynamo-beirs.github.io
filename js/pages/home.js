@@ -14,6 +14,7 @@ import { animateOnScroll, setupSmoothScrolling } from '../core/animations.js';
 import { startCountdown } from '../components/countdown.js';
 import { renderForm } from '../components/form-strip.js';
 import { renderMilestones } from '../components/milestones.js';
+import { renderOnThisDay } from '../components/on-this-day.js';
 import { fetchCurrentSeasonMatches, fetchTeamSeasonStats, fetchAllMatches, fetchSeasonPlayers } from '../services/data-service.js';
 
 /* Animation Elements Registry */
@@ -58,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
     animateOnScroll(staticAnimationElements);
 
     // Data loads in the background and fills in the placeholders.
-    loadMatches();
+    loadMatches().then(loadOnThisDay);
     loadTeamStats();
     getSeasonPlayers().then(renderMilestones);   // an empty list, also after an error, leaves the section out
 });
@@ -125,6 +126,15 @@ async function renderRecentForm(pastMatches) {
         if (played.length === 0) {
             document.getElementById('form-results').innerHTML = '<p>Geen vorm beschikbaar.</p>';
         }
+    }
+}
+
+/** An extra lower on the page, so it waits for the matches; after an error the section stays out. */
+async function loadOnThisDay() {
+    try {
+        renderOnThisDay(await fetchAllMatches());
+    } catch (error) {
+        console.warn('Could not load the matches of this day:', error);
     }
 }
 

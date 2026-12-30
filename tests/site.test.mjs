@@ -210,3 +210,11 @@ test('all-time players with their numbers per season', async () => {
         ['JAN TEST',   [{ season: "'26-'27", matches: 3, goals: 0 }]]
     ]);
 });
+
+test('on this day: matches of past years on the same date', async () => {
+    const { findOnThisDay } = await import('../js/components/on-this-day.js');
+    const match   = (date, score = '1-0') => ({ dateTime: { date }, score, result: score && 'winst' });
+    const matches = [match('08-02-2027'), match('09-02-2026'), match('08-02-2024'), match('08-02-2026'), match('08-02-2025', ''), match('02-08-2025')];
+    const found   = findOnThisDay(matches, new Date(2027, 1, 8, 23, 30));
+    assert.deepEqual(found.map(f => [f.match.dateTime.date, f.years]), [['08-02-2026', 1], ['08-02-2024', 3]]);
+});

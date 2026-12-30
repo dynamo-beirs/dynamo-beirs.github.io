@@ -74,6 +74,7 @@ All matches and statistics come from the club's Google Sheets. A change in the s
 - **Fast first visit:** the site shows the copy in `data/` first and then checks Google for newer data (`js/services/fetch-csv.js`).
 - **Finding the data:** tables are found by their titles, not by their position (`js/services/sheet-layout.js`). Adding or moving columns is fine; renaming a title is not.
 - **New season:** add one line to `js/services/seasons.js`. Step-by-step guide in Dutch: [docs/nieuw-seizoen.md](docs/nieuw-seizoen.md).
+- **Managing the site:** weekly tasks, problems and handing over, in Dutch: [docs/beheer.md](docs/beheer.md).
 - **Calendar:** `scripts/agenda.mjs` makes `agenda.ics` from the copy in `data/`. Calendar apps download it again by themselves.
 - **Shared links:** `matches.html?wedstrijd=...` and `players.html?speler=...` open one match or player (`js/core/share.js`).
 - **Birthdays:** the sheet only shows who has their birthday today. The full list stays private, see `scripts/verjaardagen.gs`.

@@ -2675,6 +2675,30 @@ body.modal-open {
     background-color: var(--dark-blue);
 }
 
+/* Same look as the filter buttons on the players page */
+.more-btn {
+    display: block;
+    min-height: 44px;
+    margin: var(--grid-gap) auto 0;
+    padding: 0.5rem 1.25rem;
+    border: 3px solid var(--medium-gray);
+    border-radius: var(--radius-pill);
+    background: white;
+    color: var(--medium-gray);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    letter-spacing: 1px;
+    box-shadow: var(--shadow-small);
+    cursor: pointer;
+    transition: var(--t-color);
+}
+
+.more-btn:hover {
+    background: var(--medium-gray);
+    color: white;
+}
+
 /* Match Card Context */
 .match-card {
     cursor: default;

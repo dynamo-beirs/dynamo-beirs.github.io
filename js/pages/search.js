@@ -83,6 +83,8 @@ async function loadMatches() {
 
 /* Rendering */
 
+const PAGE_SIZE = 20;   // cards per click on "Toon meer wedstrijden"
+
 let shownMatches = [];
 let sortKey      = 'date-desc';
 
@@ -115,13 +117,24 @@ function renderSearchResults(matches) {
     resultsHeader?.classList.remove('hidden');
     resultsContent?.classList.remove('hidden');
 
-    // buildResultCard with showSeason:true renders the trophy season badge
-    sortMatches(matches).forEach(match => {
-        grid.appendChild(buildResultCard(match, { showSeason: true }));
-    });
+    const sorted = sortMatches(matches);
+    const more   = document.getElementById('search-more');
 
-    bindMatchCardClicks('#search-results-grid .match-card.result');
-    animateMatchCards('.match-card', '#search-results-grid');
+    const showNext = () => {
+        const start = grid.children.length;
+        // buildResultCard with showSeason:true renders the trophy season badge
+        sorted.slice(start, start + PAGE_SIZE).forEach(match => {
+            grid.appendChild(buildResultCard(match, { showSeason: true }));
+        });
+        more.classList.toggle('hidden', grid.children.length >= sorted.length);
+
+        bindMatchCardClicks(`#search-results-grid .match-card:nth-child(n + ${start + 1})`);   // only the new ones
+        animateMatchCards('.match-card', '#search-results-grid');
+        return grid.children[start];
+    };
+
+    showNext();
+    more.onclick = () => showNext().focus({ preventScroll: true });   // the keyboard goes on at the first new card
 }
 
 /* Search & Autocomplete */

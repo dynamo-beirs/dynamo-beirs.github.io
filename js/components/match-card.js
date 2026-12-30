@@ -88,15 +88,12 @@ export function animateMatchCards(
     }
 
     _matchCardObserver = new IntersectionObserver((entries, obs) => {
-        entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-
-            const container = containerSelector
-                ? (entry.target.closest(containerSelector) || entry.target.parentElement)
-                : entry.target.parentElement;
-
-            const items = Array.from(container.querySelectorAll(cardSelector));
-            const index = items.indexOf(entry.target);
+        // One after the other, counted from the first card that comes into view in its container
+        const shown = new Map();
+        entries.filter(entry => entry.isIntersecting).forEach(entry => {
+            const container = (containerSelector && entry.target.closest(containerSelector)) || entry.target.parentElement;
+            const index     = shown.get(container) ?? 0;
+            shown.set(container, index + 1);
 
             setTimeout(() => entry.target.classList.add('animate-in'), index * 30);
             obs.unobserve(entry.target);

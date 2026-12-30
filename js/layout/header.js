@@ -158,28 +158,29 @@ function initScrollProgress() {
         return;
     }
 
-    let cachedMaxScroll = 0;
+    let cachedDocHeight = 0;
 
     function setProgress(fraction) {
         progressBar.style.setProperty('--scroll-progress', fraction);
     }
 
-    function calcScrollMax() {
-        const docHeight = Math.max(
+    function measurePage() {
+        cachedDocHeight = Math.max(
             document.body.scrollHeight, document.body.offsetHeight,
             document.documentElement.clientHeight, document.documentElement.scrollHeight,
             document.documentElement.offsetHeight
         );
-        cachedMaxScroll = docHeight - window.innerHeight;
     }
 
     function updateProgress() {
-        if (cachedMaxScroll <= 0) {
+        // The window height changes without the page changing: address bar on a phone, turned tablet
+        const maxScroll = cachedDocHeight - window.innerHeight;
+        if (maxScroll <= 0) {
             setProgress(0);
             return;
         }
         const scrollTop = window.scrollY;
-        const pct       = Math.min(100, Math.max(0, (scrollTop / cachedMaxScroll) * 100));
+        const pct       = Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100));
         setProgress(pct / 100);
     }
 
@@ -194,21 +195,14 @@ function initScrollProgress() {
         }
     }
 
-    calcScrollMax();
-    updateProgress();
-
-    if (window.ResizeObserver) {
-        const ro = new ResizeObserver(() => {
-            calcScrollMax();
-            updateProgress();
-        });
-        ro.observe(document.body);
-    } else {
-        window.addEventListener('resize', () => {
-            calcScrollMax();
-            updateProgress();
-        });
+    function remeasure() {
+        measurePage();
+        updateProgress();
     }
+
+    remeasure();
+    if (window.ResizeObserver) new ResizeObserver(remeasure).observe(document.body);
+    window.addEventListener('resize', remeasure);
 
     window.addEventListener('scroll', onScroll, { passive: true });
 }

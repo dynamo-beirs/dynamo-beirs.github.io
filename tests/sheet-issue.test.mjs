@@ -35,6 +35,11 @@ test('new finding gets a comment with only that finding', async () => {
     assert.match(writes[1][2].body, /fout B/);
     assert.doesNotMatch(writes[1][2].body, /fout A/);
 });
+test('the same mistake with a second player is new', async () => {
+    const { writes } = await run([A, { ...A, cell: 'B9' }], [issue([A])]);
+    assert.match(writes[1][2].body, /B9/);
+    assert.doesNotMatch(writes[1][2].body, /B2/);
+});
 test('solved: closed, and a mistake that comes back is new again', async () => {
     const { writes } = await run([], [issue([A])]);
     assert.equal(writes[0][2].state, 'closed');

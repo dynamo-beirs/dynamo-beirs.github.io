@@ -18,8 +18,18 @@ const TITLE  = 'Controle van de sheets';
 const BOT    = 'github-actions[bot]';
 const MARKER = /<!-- sheet-check:([0-9a-f,]*) -->/;
 
-// Without the cell: a finding is not new because a row was added above it
-const keyOf = ({ sheet, text }) => crypto.createHash('sha256').update(`${sheet}|${text}`).digest('hex').slice(0, 12);
+/**
+ * One key per finding. Without the cell: a finding is not new because a row was added above it.
+ * Findings with the same text (two players, no names) are numbered, so the second one is new too.
+ */
+function keysOf(findings) {
+    const seen = new Map();
+    return findings.map(({ sheet, text }) => {
+        const id = `${sheet}|${text}`, count = (seen.get(id) ?? 0) + 1;
+        seen.set(id, count);
+        return crypto.createHash('sha256').update(count > 1 ? `${id}|${count}` : id).digest('hex').slice(0, 12);
+    });
+}
 
 /** Text from a sheet as plain text: no links, mentions (@name), issue numbers (#1) or HTML. */
 const plain = text => text.replace(/[\r\n]+/g, ' ').replace(/[\\`*_[\]<>|~&]/g, '\\$&').replace(/([@#])/g, '$1\u200B').replace(/:\/\//g, ':\u200B//');
@@ -34,7 +44,7 @@ export function issueBody(findings) {
         '',
         'Pas ze aan in Google Sheets: deze lijst wordt daarna vanzelf bijgewerkt. Klopt een punt toch? Sluit dit issue: het gaat pas weer open als er iets nieuws gevonden wordt.',
         '',
-        `<!-- sheet-check:${findings.map(keyOf).join(',')} -->`,
+        `<!-- sheet-check:${keysOf(findings).join(',')} -->`,
     ].join('\n');
 }
 
@@ -44,7 +54,8 @@ export async function updateIssue(findings, api) {
     const issue  = issues.find(i => i.user?.login === BOT && !i.pull_request && MARKER.test(i.body ?? ''));
 
     const known = new Set((issue?.body.match(MARKER)[1] ?? '').split(','));
-    const fresh = findings.filter(f => !known.has(keyOf(f)));
+    const keys  = keysOf(findings);
+    const fresh = findings.filter((f, i) => !known.has(keys[i]));
     const body  = issueBody(findings);
 
     if (!issue) {

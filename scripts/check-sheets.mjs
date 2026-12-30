@@ -30,6 +30,12 @@ const DAY  = 24 * 60 * 60 * 1000;
 /** Time to fill in a match before its missing score or scorers count as a mistake. */
 const GRACE_DAYS = 2;
 
+/** Players can be ticked as present this long before a match; earlier it is a leftover of the previous season. */
+const TICK_DAYS = 7;
+
+/** With more differences than this in one season, ALL TIME gets one finding for the whole column. */
+const MAX_PER_SEASON = 5;
+
 const RESULT_OF  = (us, them) => (us > them ? 'winst' : us < them ? 'verlies' : 'gelijk');
 const OWN_GOAL   = /^(eigen doelpunt|own ?goal|owngoal|og)$/i;
 const TITLE_ROWS = /^(KEEPERS?|VERDEDIGERS?|MIDDENVELDERS?|AANVALLERS?|EXTERNEN|TOTAAL)\s*(\(\d+\))?$/i;
@@ -44,10 +50,13 @@ export function cellName(row, col) {
 }
 
 const isNumber = cell => /^[+-]?\d+$/.test(cell ?? '');
+const isPresent = cell => /^(true|waar)$/i.test(cell ?? '');
 const toCount  = cell => Math.abs(parseInt(cell, 10)) || 0;   // losses and goals against can be written as -3
 
 /** Same day in "13 Sep 2026" and "13-09-2026" */
 const dayKey = time => { const d = new Date(time); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+
+const isPlayerName = name => Boolean(name) && !/^[/\\]$/.test(name) && !TITLE_ROWS.test(name);
 
 /* Season sheets */
 
@@ -67,12 +76,35 @@ function readSeason(rows) {
             day: validDate ? parseDate(cell.date).getTime() : null,
             us: parseInt(cell.goalsFor, 10), them: parseInt(cell.goalsAgainst, 10) });
     }
-    return { rows, layout, matches };
+    return { rows, layout, matches, players: readPlayers(rows, layout, matches) };
 }
 
-function checkSeason({ rows, layout, matches }, season, now, add) {
+/** Regular players and guests, with their matches and goals counted from the matches themselves */
+function readPlayers(rows, { matchRows, playerRows, playerCols }, matches) {
+    const goalsOf = new Map();
+    matches.filter(m => m.played).flatMap(m => parseGoalscorers(m.goalscorers)).forEach(({ player, goals }) => {
+        goalsOf.set(player.toLowerCase(), (goalsOf.get(player.toLowerCase()) ?? 0) + goals);
+    });
+
+    const players = [];
+    for (let r = playerRows.first; r < matchRows.result; r++) {
+        const name = rows[r][playerCols.name];
+        if (!isPlayerName(name)) continue;
+        players.push({
+            r, name, isRegular: r <= playerRows.last,
+            position: POSITION_CODE_MAP[rows[r][playerCols.position]?.toUpperCase()],
+            goals:    goalsOf.get(name.toLowerCase()) ?? 0,
+            matches:  matches.filter(m => isPresent(rows[r][m.col])).length,
+        });
+    }
+    return players;
+}
+
+function checkSeason({ rows, layout, matches, players }, season, now, add) {
     const [startYear] = season.split('-').map(Number);
-    const { matchRows, playerRows, playerCols } = layout;
+    const { playerCols } = layout;
+    const firstTick  = m => cellName(players[0]?.r ?? 0, m.col);
+    const isAttended = m => players.some(p => isPresent(rows[p.r][m.col]));
     const names = { date: 'datum', time: 'tijd', stadium: 'stadion', homeAway: 'H/A', opponent: 'tegenstander' };
 
     for (const m of matches) {
@@ -88,6 +120,12 @@ function checkSeason({ rows, layout, matches }, season, now, add) {
             const date = new Date(m.day);
             const seasonStart = date.getMonth() >= 6 ? date.getFullYear() : date.getFullYear() - 1;
             if (seasonStart !== startYear) add(`${label}: de datum ${m.date} valt buiten seizoen ${season}`, m.where('date'));
+        }
+
+        if (m.day > now) {
+            const filled = m.played ? 'result' : ['goalsFor', 'goalsAgainst', 'goalscorers'].find(key => /[^\s/]/.test(m[key]));
+            if (filled) add(`${label} (${m.date}): wordt nog gespeeld, maar heeft al een uitslag. Vergeten leeg te maken, of een foute datum?`, m.where(filled));
+            else if (m.day - now > TICK_DAYS * DAY && isAttended(m)) add(`${label} (${m.date}): wordt nog gespeeld, maar er zijn al spelers aangevinkt als aanwezig`, firstTick(m));
         }
 
         // The sheet may still be in the middle of being filled in
@@ -114,33 +152,42 @@ function checkSeason({ rows, layout, matches }, season, now, add) {
 
     checkSponsors(matches, add);
 
-    /* Players: regular players and guests, everyone who can score */
-    const goalsOf = new Map();
-    matches.filter(m => m.played).forEach(m => parseGoalscorers(m.goalscorers).forEach(({ player, goals }) => {
-        const key = player.toLowerCase();
-        if (!OWN_GOAL.test(player)) goalsOf.set(key, { goals: (goalsOf.get(key)?.goals ?? 0) + goals, match: goalsOf.get(key)?.match ?? m });
-    }));
+    /* Players */
+    const isFilledIn = m => m.played && m.day !== null && now - m.day >= GRACE_DAYS * DAY;
+    const listed     = new Map();
+    for (const p of players) {
+        const key = p.name.toLowerCase();
+        if (listed.has(key)) add('Een speler staat twee keer in de lijst', cellName(p.r, playerCols.name));
+        listed.set(key, p);
 
-    const listed = new Map();
-    for (let r = playerRows.first; r < matchRows.result; r++) {
-        const row  = rows[r];
-        const name = row[playerCols.name];
-        if (!name || /^[/\\]$/.test(name) || TITLE_ROWS.test(name)) continue;
-
-        const key = name.toLowerCase();
-        if (listed.has(key)) add('Een speler staat twee keer in de lijst', cellName(r, playerCols.name));
-        listed.set(key, r);
-
-        if (r <= playerRows.last && !POSITION_CODE_MAP[row[playerCols.position]?.toUpperCase()]) {
-            add('Een speler heeft geen geldige positie (GK, VER, MID of AAN) en staat daardoor niet op de site', cellName(r, playerCols.position));
+        if (p.isRegular && !p.position) {
+            add('Een speler heeft geen geldige positie (GK, VER, MID of AAN) en staat daardoor niet op de site', cellName(p.r, playerCols.position));
         }
-        const total = row[playerCols.goals];
-        if (isNumber(total) && toCount(total) !== (goalsOf.get(key)?.goals ?? 0)) {
-            add(`Een speler heeft ${toCount(total)} doelpunten in de spelerslijst, maar ${goalsOf.get(key)?.goals ?? 0} bij de doelpuntenmakers`, cellName(r, playerCols.goals));
+        const counts = [['goals', p.goals, 'doelpunten', 'bij de doelpuntenmakers'], ['matches', p.matches, 'wedstrijden', 'keer aangevinkt als aanwezig']];
+        for (const [col, expected, what, where] of counts) {
+            const cell = rows[p.r][playerCols[col]];
+            if (isNumber(cell) ? toCount(cell) === expected : !expected && !p.isRegular) continue;
+            add(`Een speler heeft ${cell || 'geen aantal'} ${what} in de spelerslijst, maar ${expected} ${where}`, cellName(p.r, playerCols[col]));
         }
     }
-    for (const [key, { match }] of goalsOf) {
-        if (!listed.has(key)) add(`Wedstrijd tegen ${match.opponent} (${match.date}): een doelpuntenmaker staat niet in de spelerslijst (tikfout?)`, match.where('goalscorers'));
+
+    for (const m of matches.filter(isFilledIn)) {
+        const label = `Wedstrijd tegen ${m.opponent} (${m.date})`;
+        if (!isAttended(m)) { add(`${label}: niemand is aangevinkt als aanwezig`, firstTick(m)); continue; }
+
+        for (const { player } of parseGoalscorers(m.goalscorers)) {
+            const p = listed.get(player.toLowerCase());
+            if (p && !isPresent(rows[p.r][m.col])) add(`${label}: een doelpuntenmaker is niet aangevinkt als aanwezig`, cellName(p.r, m.col));
+        }
+    }
+    const unknown = new Set();   // one finding per name
+    for (const m of matches.filter(m => m.played)) {
+        for (const { player } of parseGoalscorers(m.goalscorers)) {
+            const key = player.toLowerCase();
+            if (OWN_GOAL.test(player) || listed.has(key) || unknown.has(key)) continue;
+            unknown.add(key);
+            add(`Wedstrijd tegen ${m.opponent} (${m.date}): een doelpuntenmaker staat niet in de spelerslijst (tikfout?)`, m.where('goalscorers'));
+        }
     }
 
     /* Season totals in the sheet itself */
@@ -169,17 +216,57 @@ function totalsOf(matches) {
     return {
         'M': played.length, 'M+': count('winst'), 'M=': count('gelijk'), 'M-': count('verlies'),
         'D+': played.reduce((n, m) => n + m.us, 0), 'D-': played.reduce((n, m) => n + m.them, 0),
+        'D±': played.reduce((n, m) => n + m.us - m.them, 0),
+        'PTN': count('winst') * 3 + count('gelijk'),
+        '🧱': played.filter(m => m.them === 0).length,
     };
 }
 
+/** Longest run of matches in a row, over the seasons, with one of these results */
+function longestRun(matches, results) {
+    let run = 0, longest = 0;
+    for (const m of matches.filter(m => m.played && m.day !== null).sort((a, b) => a.day - b.day)) {
+        run     = results.includes(m.result.toLowerCase()) ? run + 1 : 0;
+        longest = Math.max(longest, run);
+    }
+    return longest;
+}
+
+function allTimeTotals(matches) {
+    const scorers = matches.filter(m => m.played).flatMap(m => parseGoalscorers(m.goalscorers)).map(s => s.player.toLowerCase());
+    return {
+        ...totalsOf(matches),
+        'Langste Winstreak':         longestRun(matches, ['winst']),
+        'Langste Ongeslagen reeks':  longestRun(matches, ['winst', 'gelijk']),
+        'Goalscorers':               new Set(scorers.filter(name => !OWN_GOAL.test(name))).size,
+    };
+}
+
+/** "8 - 2 against X" has to be a match with the largest difference; with several of those any will do */
+function checkLargest(rows, matches, add) {
+    const get = readTotals(rows);
+    for (const [label, result, what] of [['W', 'winst', 'grootste overwinning'], ['L', 'verlies', 'grootste nederlaag']]) {
+        const margin = m => Math.abs(m.us - m.them);
+        const those  = matches.filter(m => m.result.toLowerCase() === result && !isNaN(margin(m)));
+        const most   = those.filter(m => margin(m) === Math.max(...those.map(margin)));
+        const score  = get(label).replace(/\s/g, ''), opponent = get('VS', label);
+        if (most.length && !most.some(m => `${m.us}-${m.them}` === score && simplify(m.opponent) === simplify(opponent))) {
+            add(`De ${what} is ${score || 'leeg'} tegen ${opponent || 'niemand'}, maar de seizoenssheet geeft ${most[0].us}-${most[0].them} tegen ${most[0].opponent}`);
+        }
+    }
+}
+
 /* Other sheets, compared with the season sheets */
+
+/** Losses and goals against can be written as -3; for the goal difference the sign matters */
+const sameTotal = (label, cell, expected) => (label === 'D±' ? parseInt(cell, 10) || 0 : toCount(cell)) === expected;
 
 function checkTotals(rows, totals, extraLabels, add) {
     const get = readTotals(rows);
     extraLabels.forEach(label => (Array.isArray(label) ? get(...label) : get(label)));   // throws when a title is gone
     for (const [label, expected] of Object.entries(totals)) {
         const value = get(label);
-        if (toCount(value) !== expected) add(`${label} is ${value || 'leeg'}, maar de seizoenssheets geven ${expected}`);
+        if (!sameTotal(label, value, expected)) add(`${label} is ${value || 'leeg'}, maar de seizoenssheets geven ${expected}`);
     }
 }
 
@@ -190,10 +277,83 @@ function checkOverview(rows, seasons, add) {
         const row   = seasonRows.find(r => r[labelCol].replace(/[="\s]/g, '') === label);
         if (!row) { add(`Seizoen ${label} ontbreekt, het staat daardoor niet in de grafieken van het archief`); continue; }
 
+        const titles = { 'D±': 'D+/-', '🧱': 'CS' };   // other names in this sheet; PTN is not on the site
         for (const [key, expected] of Object.entries(totalsOf(matches))) {
-            if (toCount(row[cols[key]]) !== expected) {
-                add(`${label}: ${key} is ${row[cols[key]] || 'leeg'}, maar de seizoenssheet geeft ${expected}`, cellName(rows.indexOf(row), cols[key]));
+            const title = titles[key] ?? key;
+            const cell  = row[cols[title]];
+            if (key !== 'PTN' && !sameTotal(key, cell, expected)) {
+                add(`${label}: ${title} is ${cell || 'leeg'}, maar de seizoenssheet geeft ${expected}`, cellName(rows.indexOf(row), cols[title]));
             }
+        }
+    }
+}
+
+/**
+ * ALL TIME: per player the goals and matches of each season, and the totals the site shows.
+ * The header has a block of seasons for the goals, closed with "D", and one for the matches, closed with "W".
+ */
+function checkAllTimePlayers(rows, seasons, add) {
+    const cols     = locateAllTimePlayers(rows);
+    const header   = rows[cols.row].map(cell => cell.replace(/\s/g, '').toUpperCase());
+    const isSeason = cell => /^'\d\d-'\d\d$/.test(cell ?? '');
+    const blockOf  = end => {
+        const last  = header.findIndex((cell, i) => cell === end && isSeason(header[i - 1])) - 1;
+        const block = new Map();
+        for (let i = last; isSeason(header[i]); i--) block.set(header[i], i);
+        return block;
+    };
+    const blocks = [['goals', 'doelpunten', blockOf('D')], ['matches', 'wedstrijden', blockOf('W')]];
+
+    const listed = new Map();
+    for (let r = cols.row + 1; r < rows.length && !/^TOTAAL/i.test(rows[r][cols.name]); r++) {
+        const name = rows[r][cols.name];
+        if (!isPlayerName(name)) continue;
+        if (listed.has(simplify(name))) add('Een speler staat twee keer in de lijst', cellName(r, cols.name));
+        listed.set(simplify(name), r);
+    }
+
+    for (const [key, what, block] of blocks) {
+        if (!block.size) { add(`De kolommen met de ${what} per seizoen zijn niet gevonden, die zijn daardoor niet nagekeken`); continue; }
+
+        for (const { season, players } of seasons) {
+            const label = shortSeason(season), col = block.get(label);
+            if (col === undefined) { add(`Seizoen ${label} ontbreekt bij de ${what}`); continue; }
+
+            const counted = new Map(players.map(p => [simplify(p.name), p[key]]));
+            const wrong   = [...listed].filter(([name, r]) => toCount(rows[r][col]) !== (counted.get(name) ?? 0));
+            if (wrong.length > MAX_PER_SEASON) add(`${label}: bij veel spelers verschillen de ${what} van de seizoenssheet`, cellName(cols.row, col));
+            else wrong.forEach(([name, r]) => add(`${label}: een speler heeft hier ${toCount(rows[r][col])} ${what}, maar ${counted.get(name) ?? 0} in de seizoenssheet`, cellName(r, col)));
+        }
+        for (const r of listed.values()) {
+            const sum = [...block.values()].reduce((n, col) => n + toCount(rows[r][col]), 0);
+            if (!isNumber(rows[r][cols[key]]) || toCount(rows[r][cols[key]]) !== sum) {
+                add(`Een speler heeft in totaal ${rows[r][cols[key]] || 'geen'} ${what}, maar de seizoenen geven samen ${sum}`, cellName(r, cols[key]));
+            }
+        }
+    }
+
+    for (const { season, players, layout } of seasons) {
+        const missing = players.filter(p => (p.matches || p.goals) && !listed.has(simplify(p.name)));
+        missing.forEach(p => add('Een speler uit een seizoenssheet ontbreekt in deze lijst', `SZN ${shortSeason(season)} ${cellName(p.r, layout.playerCols.name)}`));
+    }
+    return { cols, listed };
+}
+
+/** The current season sheet repeats the all-time numbers, for the player cards on the site */
+function checkCurrentPlayers(rows, { cols, listed }, { season, rows: seasonRows, layout, players }, add) {
+    for (const p of players.filter(p => p.isRegular)) {
+        const r = listed.get(simplify(p.name));
+        if (r === undefined) continue;
+        const inSeason = col => `SZN ${shortSeason(season)} ${cellName(p.r, layout.playerCols[col])}`;
+
+        for (const [key, col, what] of [['goals', 'allTimeGoals', 'doelpunten'], ['matches', 'allTimeMatches', 'wedstrijden']]) {
+            const cell = seasonRows[p.r][layout.playerCols[col]];
+            if (layout.playerCols[col] !== -1 && toCount(cell) !== toCount(rows[r][cols[key]])) {
+                add(`Een speler heeft hier ${toCount(rows[r][cols[key]])} ${what}, maar ${cell || 'niets'} bij ALL TIME in de seizoenssheet`, `${cellName(r, cols[key])} en ${inSeason(col)}`);
+            }
+        }
+        if (p.position && POSITION_CODE_MAP[rows[r][cols.position]?.toUpperCase()] !== p.position) {
+            add('Een speler heeft hier een andere positie dan in de seizoenssheet', `${cellName(r, cols.position)} en ${inSeason('position')}`);
         }
     }
 }
@@ -289,14 +449,20 @@ export function checkSheets(texts, { seasons: seasonList = SEASONS, seasonKeys =
     }));
 
     const complete = seasons.length === seasonList.length;   // otherwise every total would seem wrong
-    const totals   = complete ? totalsOf(seasons.flatMap(s => s.matches)) : {};
+    const totals   = complete ? allTimeTotals(seasons.flatMap(s => s.matches)) : {};
     const current  = seasons.find(s => s.season === seasonList[0].season);
 
-    inSheet(`STAT ${shortSeason(seasonList[0].season)}`, 'teamSeasonStats', (rows, add) => checkTotals(rows, current ? totalsOf(current.matches) : {},
-        ['D±', 'PTN', 'D+/M', 'D-/M', '🧱', '🧱/M', 'W', ['VS', 'W'], 'L', ['VS', 'L']], add));
+    inSheet(`STAT ${shortSeason(seasonList[0].season)}`, 'teamSeasonStats', (rows, add) => {
+        checkTotals(rows, current ? totalsOf(current.matches) : {},
+            ['D±', 'PTN', 'D+/M', 'D-/M', '🧱', '🧱/M', 'W', ['VS', 'W'], 'L', ['VS', 'L']], add);
+        if (current) checkLargest(rows, current.matches, add);
+    });
     inSheet('ALL TIME STAT', 'teamAllTime', (rows, add) => checkTotals(rows, totals,
         ['D±', 'PTN', '%', 'D+/M', 'D-/M', '🧱', '🧱/M', 'Langste Winstreak', 'Langste Ongeslagen reeks', 'Goalscorers'], add));
-    inSheet('ALL TIME', 'allTimePlayers', rows => { locateAllTimePlayers(rows); });
+    inSheet('ALL TIME', 'allTimePlayers', (rows, add) => {
+        const list = checkAllTimePlayers(rows, seasons, add);
+        if (current) checkCurrentPlayers(rows, list, current, add);
+    });
     inSheet('VGL', 'seasonRecords', (rows, add) => checkOverview(rows, seasons, add));
     inSheet('WEDSTRIJDEN', 'searchAll', (rows, add) => checkAllMatches(rows, seasons, now, add));
 

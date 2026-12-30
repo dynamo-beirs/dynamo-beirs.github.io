@@ -15,12 +15,12 @@ export function seasonRows() {
         row('', '', '', 'STADION', ['Parkstadion', 'Bosveld', 'Parkstadion', 'Weidehof']),
         row('', '', '', 'H/A', ['Thuis', 'Uit', 'Thuis', 'Uit']),
         row('KEEPER (1)', '', '', ''),
-        row('Jan Test', 'BEL', 'GK', '', [], ['0', '3']),
+        row('Jan Test', 'BEL', 'GK', '', ['TRUE', 'TRUE', 'TRUE', 'FALSE'], ['0', '3']),
         row('AANVALLERS (2)', '', '', ''),
-        row('Piet Proef', 'BEL', 'AAN', '', [], ['2', '3']),
+        row('Piet Proef', 'BEL', 'AAN', '', ['TRUE', 'TRUE', 'TRUE', 'FALSE'], ['2', '3']),
         row('/', '', 'AAN', '', [], ['0', '0']),
         row('EXTERNEN (1)', '', '', ''),
-        row('Gast Speler', '', '', '', [], ['1', '1']),
+        row('Gast Speler', '', '', '', ['TRUE', 'FALSE', 'FALSE', 'FALSE'], ['1', '1']),
         row('TOTAAL (3)', '', '', '', ['11', '11', '11', '0'], ['3', '7']),
         row('GEBEURTENIS', '', '', '', ['Winst', 'Verlies', 'Gelijk', ''], ['OG', '1', 'D+/M', '1.33']),
         row('DOELPUNTEN VOOR', '', '', '', ['3', '0', '1', ''], ['D+', '3', 'D-/M', '1.33']),
@@ -53,6 +53,17 @@ export const overviewRows = () => [
     ['', 'SZN', ...Array(12).fill("'26-'27")],
 ];
 
+/** Goals and matches in total, per season (closed with "D") and per season (closed with "W") */
+export const allTimePlayerRows = () => [
+    ['', 'SPELERS (3)', '', '', 'D', 'M', 'D/M', "'26 - '27", 'D', '', "'26 - '27", 'W'],
+    ['', 'KEEPER (1)'],
+    ['', 'JAN TEST', 'GK', '', '0', '3', '0.00', '0', '0', '', '3', '3'],
+    ['', 'PIET PROEF', 'AAN', '', '2', '3', '0.67', '2', '2', '', '3', '3'],
+    ['', 'EXTERNEN (1)'],
+    ['', 'GAST SPELER', '', '', '1', '1', '1.00', '1', '1', '', '1', '1'],
+    ['', 'TOTAAL (3)', '', '', '3', '7', '0.43', '3', '3', '', '7', '7'],
+];
+
 export const matchRows = () => [
     ['', 'Tegenstander', 'I', 'Column 6', 'Datum', 'Tijd', 'Stadion', 'Home/Away', 'D +', 'D -', 'Doelpuntenmakers'],
     ['', 'FC Alfa', '', 'W', '13-09-2026', '10:00', 'Parkstadion', 'Thuis', '3', '1', 'Piet Proef (x2);\nGast Speler'],
@@ -62,13 +73,13 @@ export const matchRows = () => [
 
 const toCsv = rows => rows.map(r => r.map(c => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(',')).join('\n');
 
-/** CSV texts of all sheets, after edit({ season, stat, allTime, overview, matches }) changed the rows. */
+/** CSV texts of all sheets, after edit({ season, stat, allTime, players, overview, matches }) changed the rows. */
 export function sheets(edit = () => {}) {
-    const rows = { season: seasonRows(), stat: statRows(), allTime: allTimeRows(), overview: overviewRows(), matches: matchRows() };
+    const rows = { season: seasonRows(), stat: statRows(), allTime: allTimeRows(), players: allTimePlayerRows(), overview: overviewRows(), matches: matchRows() };
     edit(rows);
     return {
         season: toCsv(rows.season), teamSeasonStats: toCsv(rows.stat), teamAllTime: toCsv(rows.allTime),
         seasonRecords: toCsv(rows.overview), searchAll: toCsv(rows.matches),
-        allTimePlayers: ',SPELERS (3),,,D,M,D/M\n,Piet Proef,AAN,,2,3,0.67',
+        allTimePlayers: toCsv(rows.players),
     };
 }

@@ -2988,19 +2988,19 @@ body.modal-open {
     color: var(--dark-blue);
 }
 
-/* Milestones */
+/* Highlights: milestones and on this day */
 .milestones-section .section-title::after {
     background: var(--golden-yellow);
 }
 
-.milestones-note {
+.highlight-note {
     margin-bottom: var(--grid-gap);
     font-size: var(--text-body);
     color: var(--medium-gray);
     text-align: center;
 }
 
-.milestones-list {
+.highlight-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: var(--grid-gap);
@@ -3010,53 +3010,64 @@ body.modal-open {
     list-style: none;
 }
 
-.milestone {
+.highlight {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.8rem;
+    width: 100%;
     height: 100%;
     padding: 0.8rem var(--card-pad);
     border: 3px solid transparent;
     border-radius: var(--radius-lg);
     background: white;
+    font: inherit;
     color: var(--dark-gray);
+    text-align: left;
     text-decoration: none;
     box-shadow: var(--shadow-medium);
+    cursor: pointer;
 }
 
-.milestone.reached,
-.milestone:hover {
-    border-color: var(--golden-yellow);
+.highlight.win  { --highlight: var(--light-green); }
+.highlight.loss { --highlight: var(--soft-coral); }
+
+.highlight.reached,
+.highlight:hover {
+    border-color: var(--highlight, var(--golden-yellow));
 }
 
-.milestone strong,
-.milestone small {
+.highlight strong,
+.highlight small {
     display: block;
 }
 
-.milestone strong {
+.highlight strong {
     font-size: var(--text-body);
     font-weight: 700;
     line-height: 1.3;
 }
 
-.milestone small {
+.highlight small {
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--medium-gray);
 }
 
-.milestone-total {
+.highlight-value {
     flex-shrink: 0;
     min-width: 80px;
     padding: 0.4rem 0.8rem;
-    border: 3px solid var(--golden-yellow);
+    border: 3px solid var(--highlight, var(--golden-yellow));
     border-radius: var(--radius-pill);
     background: var(--nested-box);
     font-weight: 700;
     line-height: 1.2;
     text-align: center;
+}
+
+.on-this-day-section .section-title::after {
+    background: var(--dusty-blue);
 }
 
 /* CTA Sponsor Section */

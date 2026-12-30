@@ -41,9 +41,9 @@ function milestoneItem({ name, kind, total, mark, left }) {
         : `${mark} ${kind.many} ${kind.done}`;
     return `
         <li>
-            <a class="milestone${left ? '' : ' reached'}" href="${escapeHtml(playerLink({ name }))}">
-                <span class="milestone-text"><strong>${escapeHtml(formatName(name))}</strong><small>${text}</small></span>
-                <span class="milestone-total" aria-hidden="true"><i class="icon-${left ? kind.icon : 'trophy'}-solid"></i> ${left ? total : mark}</span>
+            <a class="highlight${left ? '' : ' reached'}" href="${escapeHtml(playerLink({ name }))}">
+                <span><strong>${escapeHtml(formatName(name))}</strong><small>${text}</small></span>
+                <span class="highlight-value" aria-hidden="true"><i class="icon-${left ? kind.icon : 'trophy'}-solid"></i> ${left ? total : mark}</span>
             </a>
         </li>`;
 }

@@ -8,7 +8,7 @@
 /* Imports */
 
 import { animateOnScroll } from '../core/animations.js';
-import { initCountdown, setCountdownData } from '../components/countdown.js';
+import { startCountdown } from '../components/countdown.js';
 import { renderForm } from '../components/form-strip.js';
 import { fetchCurrentSeasonMatches, fetchAllMatches } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
@@ -98,7 +98,6 @@ async function loadMatches() {
         renderForm(last5Matches);
 
         renderSponsorsTicker(matches.all);
-        setCountdownData(matches.upcoming);
 
         // Wire up interactions
         bindMatchCardClicks('.match-card');
@@ -114,7 +113,7 @@ async function loadMatches() {
         if (knob) knob.style.opacity = '';
 
         animateMatchCards('.match-card', 'section');
-        initCountdown();
+        startCountdown(matches.upcoming);
         scrollTimelineToEnd();
         openSharedMatch([...matches.all, ...(searchMatches ?? [])]);
 
@@ -208,13 +207,12 @@ function renderSeasonTimeline(matches) {
     const timeline = document.getElementById('season-timeline');
     timeline.innerHTML = '';
 
-    matches.filter(m => m.result).forEach((match, index) => {
+    matches.filter(m => m.result).forEach(match => {
         const cls  = resultToClass(match.result);
         const icon = resultToIcon(cls);
 
         const item = document.createElement('div');
         item.className = `timeline-item ${cls}`;
-        item.setAttribute('data-match', `match${index + 1}`);
         item.setAttribute('data-match-data', JSON.stringify(match));
         item.innerHTML = `
             <span class="result-icon"><i class="${icon}"></i></span>

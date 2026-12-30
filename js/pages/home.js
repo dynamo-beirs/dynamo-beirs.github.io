@@ -11,7 +11,7 @@ import { makeButton } from '../core/a11y.js';
 import { bindStatCards } from '../components/stat-cards.js';
 import { FootballLoader } from '../components/loader.js';
 import { animateOnScroll, setupSmoothScrolling } from '../core/animations.js';
-import { initCountdown, setCountdownData } from '../components/countdown.js';
+import { startCountdown } from '../components/countdown.js';
 import { renderForm } from '../components/form-strip.js';
 import { fetchCurrentSeasonMatches, fetchTeamSeasonStats, fetchAllMatches, fetchSeasonPlayers } from '../services/data-service.js';
 
@@ -81,8 +81,7 @@ async function loadMatches() {
     try {
         const currentSeason = await fetchCurrentSeasonMatches();
 
-        setCountdownData(currentSeason.upcoming);
-        initCountdown();
+        startCountdown(currentSeason.upcoming);
         bindStatCards('.stat-card', ['matches', 'wins', 'goals', 'cleanSheets'], async stat => ({
             matches: currentSeason.past,
             players: stat === 'goals' ? await getSeasonPlayers() : []
@@ -161,7 +160,7 @@ function renderErrorState() {
     document.getElementById('countdown').style.display      = 'none';
     document.getElementById('form-results').innerHTML       = '<p>Geen vorm beschikbaar.</p>';
 
-    // The sponsor block is static markup that setCountdownData() normally fills or hides;
+    // The sponsor block is static markup that startCountdown() normally fills or hides;
     // without match data it must not show a lone "Matchbalsponsor" label.
     const sponsorBlock = document.getElementById('home-match-sponsor');
     if (sponsorBlock) sponsorBlock.style.display = 'none';

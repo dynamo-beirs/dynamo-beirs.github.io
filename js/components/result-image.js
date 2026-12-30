@@ -15,7 +15,8 @@ const MARGIN = 90;
 
 const FOOTER      = 90;   // height of the red band at the bottom, with the address of the site
 const LOGO        = '/img/logos/red-outlined-logo-large.png';
-const LOGO_HEIGHT = 300;
+const LOGO_HEIGHT = 220;
+const LOGO_TOP    = HEIGHT - FOOTER - LOGO_HEIGHT - 20;   // just above the band
 const RESULT_TONE = { win: '--light-green', draw: '--golden-yellow', loss: '--soft-coral' };
 
 const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -105,23 +106,23 @@ export async function createResultImage(match, scorers) {
     ctx.fillRect(0, HEIGHT - FOOTER, WIDTH, FOOTER);
 
     const logoWidth = LOGO_HEIGHT * clubLogo.naturalWidth / clubLogo.naturalHeight;
-    ctx.drawImage(clubLogo, CENTER - logoWidth / 2, 50, logoWidth, LOGO_HEIGHT);
+    ctx.drawImage(clubLogo, CENTER - logoWidth / 2, LOGO_TOP, logoWidth, LOGO_HEIGHT);
 
     const dark = token('--dark-gray');
     const gray = token('--medium-gray');
     const year = matchKey(match).slice(0, 4);
 
     ctx.save();
-    if (!scorers.length) ctx.translate(0, sponsor ? 60 : 130);   // nothing below the date: use the space
-    drawText(ctx, home, 415, { size: 68, weight: 800, color: dark });
-    drawText(ctx, 'vs', 476, { size: 34, weight: 600, color: gray });
-    drawText(ctx, away, 538, { size: 68, weight: 800, color: dark });
-    drawScore(ctx, score, 690, token(RESULT_TONE[resultToClass(result)]));
-    drawText(ctx, [`${dateTime.displayDate} ${year}`, stadium].filter(Boolean).join(', '), 820, { size: 32, weight: 600, color: gray });
+    if (!scorers.length) ctx.translate(0, sponsor ? 80 : 160);   // nothing below the date: use the space
+    drawText(ctx, home, 140, { size: 68, weight: 800, color: dark });
+    drawText(ctx, 'vs', 204, { size: 34, weight: 600, color: gray });
+    drawText(ctx, away, 268, { size: 68, weight: 800, color: dark });
+    drawScore(ctx, score, 430, token(RESULT_TONE[resultToClass(result)]));
+    drawText(ctx, [`${dateTime.displayDate} ${year}`, stadium].filter(Boolean).join(', '), 565, { size: 32, weight: 600, color: gray });
     ctx.restore();
 
-    drawScorers(ctx, scorers, 860, sponsor ? 1070 : HEIGHT - FOOTER - 20);
-    if (sponsor) drawSponsor(ctx, sponsor, sponsorLogo, 1110);
+    drawScorers(ctx, scorers, 595, sponsor ? 830 : LOGO_TOP - 20);
+    if (sponsor) drawSponsor(ctx, sponsor, sponsorLogo, 860);
     drawText(ctx, window.location.host, HEIGHT - FOOTER / 2, { size: 32, weight: 600, color: 'white' });
 
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));

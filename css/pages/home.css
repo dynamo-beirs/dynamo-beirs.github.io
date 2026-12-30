@@ -128,24 +128,31 @@
 
 .dots-container {
     display: flex;
-    gap: 8px;
     position: absolute;
-    bottom: 20px;
+    bottom: 0;
     left: 50%;
     transform: translateX(-50%);
     z-index: 10;
 }
 
+/* The padding makes the small dot easy to tap */
 .dot {
+    padding: 20px 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.dot::before {
+    content: '';
+    display: block;
     width: 8px;
     height: 8px;
     border-radius: var(--radius-circle);
     background: rgba(255, 255, 255, 0.4);
-    cursor: pointer;
     transition: var(--t-color);
 }
 
-.dot.active {
+.dot.active::before {
     width: 24px;
     border-radius: var(--radius-pill);
     background: white;
@@ -345,17 +352,16 @@
     .prev-btn { left: 12px; }
     .next-btn { right: 12px; }
 
-    .dots-container {
-        bottom: 16px;
-        gap: 6px;
+    .dot {
+        padding: 16px 9px;
     }
 
-    .dot {
+    .dot::before {
         width: 6px;
         height: 6px;
     }
 
-    .dot.active {
+    .dot.active::before {
         width: 20px;
     }
 

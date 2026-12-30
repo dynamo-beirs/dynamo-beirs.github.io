@@ -29,9 +29,15 @@ export function makeButton(el, { label = null, opensDialog = false } = {}) {
     clickOnKeys(el);
 }
 
-/** "FC Alfa vs Dynamo Beirs, 1-2, 13 sep, winst" */
+/**
+ * "FC Alfa vs Dynamo Beirs, 1-2, 13 sep, winst". In the order of the text on the card,
+ * so that voice control ("click on ...") finds the card by what it shows.
+ */
 export function matchLabel(match, { showSeason = false, waiting = false } = {}) {
-    return [match.title, match.score, relativeDate(match.dateTime),
-        showSeason ? match.season : null, match.score ? match.result : waiting ? 'uitslag volgt' : match.dateTime.time]
+    const { displayDate, time } = match.dateTime;
+    const details = match.score ? [match.score, displayDate, showSeason ? match.season : null, match.result]
+        : waiting ? ['Uitslag volgt', relativeDate(match.dateTime)]
+        : [`${relativeDate(match.dateTime)} — ${time}`, match.stadium];
+    return [match.title, ...details]
         .filter(Boolean).join(', ');
 }

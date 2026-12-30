@@ -2614,12 +2614,12 @@ body.modal-open {
     text-align: center;
 }
 
-/* Picture of the Result */
-.result-image { margin-bottom: var(--modal-pad); }
+/* Picture of the Match */
+.match-image { margin-bottom: var(--modal-pad); }
 
-.result-image .modal-btn { margin-top: 0; }
+.match-image .modal-btn { margin-top: 0; }
 
-.result-image-preview {
+.match-image-preview {
     display: block;
     width: 100%;
     max-width: 320px;
@@ -2630,7 +2630,7 @@ body.modal-open {
     box-shadow: var(--shadow-medium);
 }
 
-.result-image-preview[hidden] { display: none; }
+.match-image-preview[hidden] { display: none; }
 
 /* Head to Head */
 .modal-details:has(+ [hidden]) { margin-bottom: 0; }

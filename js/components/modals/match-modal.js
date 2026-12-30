@@ -5,7 +5,7 @@
  * Extends ModalBase and is exposed globally as window.matchModal.
  */
 
-import { escapeHtml, getOpponent, headToHead, resultToClass } from '../../core/helpers.js';
+import { escapeHtml, getOpponent, headToHead, kickoffTime, resultToClass } from '../../core/helpers.js';
 import { canShareFile, matchKey, matchLink, shareFile, showNotice } from '../../core/share.js';
 import { fetchAllMatches } from '../../services/data-service.js';
 import { ModalBase } from './modal-base.js';
@@ -18,7 +18,7 @@ class MatchModal extends ModalBase {
     constructor() {
         super('match');
         this.current = null;   // the match in the window
-        this.picture = null;   // { file, url } of the result, once it is made
+        this.picture = null;   // { file, url } of the match, once it is made
     }
 
     async show(matchData = {}, originEl = null) {
@@ -67,7 +67,7 @@ class MatchModal extends ModalBase {
             modalContent.classList.toggle('upcoming-match', isUpcoming);
             this.renderContent(title, dateTime, season, stadium, goalscorers, score, isUpcoming, isHome, sponsor);
             this.renderHeadToHead(matchData, this.allMatches);
-            this.resetResultImage(!isUpcoming && !!score && !!result);
+            this.resetMatchImage(matchData);
             modalContent.scrollTop = 0;
 
             const sections = modalContent.querySelectorAll(
@@ -174,38 +174,40 @@ class MatchModal extends ModalBase {
         });
     }
 
-    /* Picture of the result: the first click makes it, the next one shares or saves it */
+    /* Picture of the result, or of the match to come: the first click makes it, the next one shares or saves it */
 
     bindEvents() {
         super.bindEvents();
-        this.modal.querySelector('.result-image-btn').addEventListener('click', () => {
+        this.modal.querySelector('.match-image-btn').addEventListener('click', () => {
             if (this.picture) shareFile(this.picture.file, this.picture.url);
-            else this.makeResultImage();
+            else this.makeMatchImage();
         });
     }
 
-    resetResultImage(isPlayed) {
-        const section = this.modal.querySelector('#resultImage');
-        const button  = section.querySelector('.result-image-btn');
+    resetMatchImage({ isUpcoming, score, result, dateTime }) {
+        const section = this.modal.querySelector('#matchImage');
+        const button  = section.querySelector('.match-image-btn');
         if (this.picture) URL.revokeObjectURL(this.picture.url);
         this.picture = null;
 
-        section.hidden = !isPlayed;
+        // Not for a cancelled match, or one that still waits for its score
+        section.hidden   = isUpcoming ? !(kickoffTime(dateTime) > Date.now()) : !score || !result;
+        this.imageButton = isUpcoming ? 'Maak aankondiging' : 'Maak afbeelding van uitslag';
         section.querySelector('img').hidden = true;
         button.disabled    = false;
-        button.textContent = 'Maak afbeelding van uitslag';
+        button.textContent = this.imageButton;
     }
 
-    async makeResultImage() {
+    async makeMatchImage() {
         const match   = this.current;
-        const button  = this.modal.querySelector('.result-image-btn');
-        const preview = this.modal.querySelector('.result-image-preview');
+        const button  = this.modal.querySelector('.match-image-btn');
+        const preview = this.modal.querySelector('.match-image-preview');
         button.disabled    = true;
         button.textContent = 'Even geduld...';
 
         try {
-            const { createResultImage, imageLabel } = await import('../result-image.js');
-            const file = await createResultImage(match, this.countGoals(match.goalscorers ?? []));
+            const { createMatchImage, imageLabel } = await import('../match-image.js');
+            const file = await createMatchImage(match, this.countGoals(match.goalscorers ?? []));
             if (this.current !== match) return;   // another match was opened in the meantime
 
             this.picture       = { file, url: URL.createObjectURL(file) };
@@ -217,7 +219,7 @@ class MatchModal extends ModalBase {
             console.error('Failed to make the picture:', error);
             if (this.current !== match) return;
             showNotice('De afbeelding kon niet worden gemaakt. Probeer het opnieuw.');
-            button.textContent = 'Maak afbeelding van uitslag';
+            button.textContent = this.imageButton;
         }
         button.disabled = false;
     }

@@ -14,7 +14,7 @@ import { fetchCurrentSeasonMatches, fetchAllMatches } from '../services/data-ser
 import { FootballLoader } from '../components/loader.js';
 import { escapeHtml, resultToClass, resultToIcon } from '../core/helpers.js';
 import { findMatch, sharedKey, showNotice } from '../core/share.js';
-import { buildResultCard, animateMatchCards, bindMatchCardClicks } from '../components/match-card.js';
+import { buildOpenCard, buildResultCard, animateMatchCards, bindMatchCardClicks } from '../components/match-card.js';
 import { sliceForTable, appendTableToggle } from '../components/player-table.js';
 
 /* Animation Elements Registry */
@@ -89,7 +89,7 @@ async function loadMatches() {
         ]);
 
         renderUpcomingMatches(matches.upcoming);
-        renderRecentMatches(matches.past);
+        renderRecentMatches(matches.recent);
         renderSeasonTimeline(matches.all);
 
         const last5Matches = searchMatches
@@ -162,27 +162,7 @@ function renderUpcomingMatches(upcomingMatches) {
     const visibleMatches = sliceForTable(upcomingMatches, 'upcoming-matches', 6);
 
     visibleMatches.forEach(match => {
-        const card = document.createElement('div');
-        card.className = 'match-card';
-        card.setAttribute('data-match-data', JSON.stringify(match));
-
-        const [homeTeam, awayTeam] = match.title.split(' vs ');
-
-        card.innerHTML = `
-            <span class="result-icon"><i class="icon-hourglass-half-solid"></i></span>
-            <div class="match-body">
-                <div class="match-teams">
-                    <div class="home-team">${escapeHtml(homeTeam)}</div>
-                    <div class="vs-divider">vs</div>
-                    <div class="away-team">${escapeHtml(awayTeam)}</div>
-                </div>
-                <div class="match-score">${escapeHtml(match.dateTime.displayDate)} — ${escapeHtml(match.dateTime.time)}</div>
-                <div class="match-details">
-                    <div class="match-venue"><i class="icon-location-dot-solid"></i> ${escapeHtml(match.stadium)}</div>
-                </div>
-            </div>
-        `;
-        grid.appendChild(card);
+        grid.appendChild(buildOpenCard(match));
     });
 
     appendTableToggle(grid, 'upcoming-matches', upcomingMatches.length, 6, () => {
@@ -214,10 +194,9 @@ function renderRecentMatches(pastMatches) {
     const visibleMatches = sliceForTable(reversedPast, 'recent-matches', 6);
 
     visibleMatches.forEach(match => {
-        grid.appendChild(buildResultCard(match));
+        grid.appendChild(match.score ? buildResultCard(match) : buildOpenCard(match, { waiting: true }));
     });
 
-// In renderRecentMatches:
     appendTableToggle(grid, 'recent-matches', reversedPast.length, 6, () => {
         renderRecentMatches(pastMatches);
         bindMatchCardClicks('#recent-matches-grid .match-card');

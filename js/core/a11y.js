@@ -5,6 +5,8 @@
  * real buttons: reachable with Tab, usable with Enter and Space, with a spoken name.
  */
 
+import { relativeDate } from './helpers.js';
+
 /** Enter and Space do the same as a click, as on a real button. */
 export function clickOnKeys(el) {
     if (el.dataset.keys) return;   // already done
@@ -28,9 +30,8 @@ export function makeButton(el, { label = null, opensDialog = false } = {}) {
 }
 
 /** "FC Alfa vs Dynamo Beirs, 1-2, 13 sep, winst" */
-export function matchLabel(match, { showSeason = false } = {}) {
-    const { displayDate, time } = match.dateTime;
-    return [match.title, match.score, displayDate,
-        showSeason ? match.season : null, match.score ? match.result : time]
+export function matchLabel(match, { showSeason = false, waiting = false } = {}) {
+    return [match.title, match.score, relativeDate(match.dateTime),
+        showSeason ? match.season : null, match.score ? match.result : waiting ? 'uitslag volgt' : match.dateTime.time]
         .filter(Boolean).join(', ');
 }

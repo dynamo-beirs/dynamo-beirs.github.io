@@ -84,6 +84,25 @@ export function parseDate(dateStr) {
     );
 }
 
+/* Match Time */
+
+/** Two halves and the break */
+export const MATCH_MINUTES = 105;
+
+/** Kick-off as a time stamp; NaN without a full date or a clock time ("Afgelast"). */
+export function kickoffTime({ date, time }) {
+    const clock = (time || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!clock || !/^\d{1,2} \S+ \d{4}$/.test(date || '') || monthIndex(date.split(' ')[1]) === undefined) return NaN;
+
+    const day = parseDate(date);
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), clock[1], clock[2]).getTime();
+}
+
+/** "Vandaag" on the day itself, otherwise "17 jan" */
+export function relativeDate({ date, displayDate }, now = Date.now()) {
+    return /\d{4}/.test(date) && parseDate(date).getTime() === new Date(now).setHours(0, 0, 0, 0) ? 'Vandaag' : displayDate;
+}
+
 /* Goalscorer Parsing */
 
 export function parseGoalscorers(raw) {

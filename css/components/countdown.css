@@ -43,6 +43,15 @@
     letter-spacing: 1px;
 }
 
+/* Shown instead of the countdown during a match */
+.countdown-live {
+    margin: 0;
+    font-weight: 600;
+    font-size: var(--text-lg);
+    color: var(--medium-gray);
+    text-align: center;
+}
+
 /* Upcoming Match Name */
 .upcoming-match-name {
     margin: 1rem 0;

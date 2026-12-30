@@ -13,10 +13,9 @@ const HEIGHT = 1350;
 const CENTER = WIDTH / 2;
 const MARGIN = 90;
 
-const BAND        = 200;                                      // height of the red band at the top
-const FOOTER      = 90;                                       // and of the one at the bottom
-const LOGO        = '/img/logos/original-logo.png';
-const LOGO_SHAPE  = { x: 107, y: 348, w: 866, h: 1223 };      // the logo without the empty space around it
+const FOOTER      = 90;   // height of the red band at the bottom, with the address of the site
+const LOGO        = '/img/logos/red-outlined-logo-large.png';
+const LOGO_HEIGHT = 300;
 const RESULT_TONE = { win: '--light-green', draw: '--golden-yellow', loss: '--soft-coral' };
 
 const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -103,12 +102,10 @@ export async function createResultImage(match, scorers) {
     ctx.fillStyle = token('--off-white');
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.fillStyle = token('--dynamo-red');
-    ctx.fillRect(0, 0, WIDTH, BAND);
     ctx.fillRect(0, HEIGHT - FOOTER, WIDTH, FOOTER);
 
-    const logoHeight = 300;
-    const logoWidth  = logoHeight * LOGO_SHAPE.w / LOGO_SHAPE.h;
-    ctx.drawImage(clubLogo, LOGO_SHAPE.x, LOGO_SHAPE.y, LOGO_SHAPE.w, LOGO_SHAPE.h, CENTER - logoWidth / 2, 40, logoWidth, logoHeight);
+    const logoWidth = LOGO_HEIGHT * clubLogo.naturalWidth / clubLogo.naturalHeight;
+    ctx.drawImage(clubLogo, CENTER - logoWidth / 2, 50, logoWidth, LOGO_HEIGHT);
 
     const dark = token('--dark-gray');
     const gray = token('--medium-gray');

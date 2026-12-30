@@ -189,6 +189,18 @@ export function headToHead(matches, opponent) {
     };
 }
 
+/** Matches in which a player scored: { matches: [{ match, goals }], favourites: [opponents], most: goals against each of those } */
+export function scoringRecord(matches, name) {
+    const scored = matches
+        .map(match => ({ match, goals: match.goalscorers.filter(s => slug(s.player) === slug(name)).reduce((sum, s) => sum + s.goals, 0) }))
+        .filter(({ goals }) => goals > 0);
+
+    const against = {};
+    scored.forEach(({ match, goals }) => { against[getOpponent(match)] = (against[getOpponent(match)] || 0) + goals; });
+    const most = Math.max(0, ...Object.values(against));
+    return { matches: scored, favourites: Object.keys(against).filter(opponent => against[opponent] === most), most };
+}
+
 export function formatName(name) {
     return name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 }

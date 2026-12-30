@@ -12,6 +12,9 @@ import { forgetSharedKey, share, showNotice } from '../../core/share.js';
 
 let openModal = null;
 
+const LIST_SHOWN = 5;     // lines of a list before "Toon alle"
+const EXTRA_WAIT = 250;   // ms a window waits for its extra data, so that it does not grow while it opens
+
 export class ModalBase {
 
     /** name: 'match' for match-modal.html and #match-modal-placeholder */
@@ -21,6 +24,7 @@ export class ModalBase {
         this.isInitialized = false;
         this.originEl      = null;
         this._initPromise  = null;
+        this.current       = null;   // what is in the window, the data of the last show()
         this.shared        = null;   // { text, url } for the share button, set by show()
     }
 
@@ -58,14 +62,29 @@ export class ModalBase {
     }
 
     /* Open and Close
-       Subclasses implement _fill(data): put the data in the modal. */
+       Subclasses implement _fill(data): put the data in the modal. When it also shows something from
+       another sheet, _loadExtra() gets that and _fillExtra(data, extra) puts it in the modal. Extra is
+       null as long as it is not there; a window that is already open gets it later. */
+
+    async _loadExtra() { return null; }
+    _fillExtra() {}
 
     async show(data = {}, originEl = null) {
         if (!this.isInitialized) await this.init();
         if (!this.isInitialized) { showNotice('Het venster kon niet worden geladen. Probeer het opnieuw.'); return; }
 
+        this.current  = data;
+        const loading = this._loadExtra().catch(error => {
+            console.warn(`Part of the ${this.name} modal could not be loaded:`, error);
+            return null;
+        });
+        const extra = await Promise.race([loading, new Promise(done => setTimeout(done, EXTRA_WAIT))]) ?? null;
+        if (this.current !== data) return;   // something else was clicked in the meantime
+
         this._fill(data);
+        this._fillExtra(data, extra);
         this._animateOpen(originEl);
+        if (!extra) loading.then(late => { if (late && this.current === data) this._fillExtra(data, late); });
 
         openModal = this;
         if (!history.state?.modal) history.pushState({ modal: true }, '');   // already there after a reload
@@ -76,6 +95,23 @@ export class ModalBase {
         this._animateClose();
         if (history.state?.modal) history.back();   // popstate below does the rest
         else forgetSharedKey();
+    }
+
+    /* Lists in a window: the first ones, and a button for the rest */
+
+    /** HTML of a list of <li> lines; `label` is the text of the button that shows all of them. */
+    _listHtml(items, label) {
+        const lines = items.map((item, i) => (i < LIST_SHOWN ? item : item.replace('<li', '<li hidden')));
+        return `<ul class="modal-list">${lines.join('')}</ul>`
+            + (items.length > LIST_SHOWN ? `<button type="button" class="modal-btn modal-list-more">${label}</button>` : '');
+    }
+
+    _showWholeList(button) {
+        const rest = button.previousElementSibling.querySelectorAll('[hidden]');
+        rest.forEach(item => { item.hidden = false; });
+        button.remove();
+        rest[0].tabIndex = -1;
+        rest[0].focus({ preventScroll: true });
     }
 
     /* Shared Event Binding */
@@ -94,6 +130,7 @@ export class ModalBase {
         content.setAttribute('aria-modal', 'true');
 
         this.modal.addEventListener('click', (e) => {
+            if (e.target.matches('.modal-list-more')) this._showWholeList(e.target);
             if (e.target === e.currentTarget) this.close();
         });
 

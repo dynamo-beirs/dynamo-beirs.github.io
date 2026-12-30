@@ -1,5 +1,5 @@
 /**
- * utils/animations.js — Animation utilities
+ * core/animations.js — Animation utilities
  *
  * Handles scroll-reveal animations, player card staggering,
  * smooth scrolling, and shared animation helpers.

@@ -45,7 +45,7 @@ Live: [https://dynamo-beirs.github.io/](https://dynamo-beirs.github.io/)
 
 ## Making a change
 
-You need [Node.js](https://nodejs.org/) 20 or newer.
+You need [Node.js](https://nodejs.org/) 22 or newer.
 
 View the site on your own computer, at http://localhost:8000:
 

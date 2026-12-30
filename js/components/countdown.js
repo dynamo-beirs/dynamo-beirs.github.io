@@ -1,31 +1,29 @@
 /**
  * components/countdown.js — Countdown timer
  *
- * Manages the countdown to the next upcoming match and updates
- * related DOM elements (#countdown, #next-match-title, #home-match-sponsor).
- * Shares internal state between initCountdown and setCountdownData.
+ * Shows the next match with its sponsor and counts down to the kick-off
+ * (#countdown, #next-match-title, #home-match-sponsor).
  */
 
 import { kickoffTime, MATCH_MINUTES } from '../core/helpers.js';
 
 /* Internal Module State */
 
-let _upcomingMatches = [];
+let _upcomingMatches   = [];
 let _countdownInterval = null;
 let _liveTimeout       = null;
 
 /* Countdown Timer */
 
-export function initCountdown() {
-    const countdownEl  = document.getElementById('countdown');
-    const titleEl      = document.getElementById('next-match-title');
-    const sponsorBlock = document.getElementById('home-match-sponsor');
-    const sponsorLink  = document.getElementById('home-sponsor-link');
-    const sponsorLogo  = document.getElementById('home-sponsor-logo');
+export function startCountdown(upcomingMatches) {
+    _upcomingMatches = upcomingMatches;
+    showNextMatch();
+}
 
+function showNextMatch() {
+    const countdownEl = document.getElementById('countdown');
+    const titleEl     = document.getElementById('next-match-title');
     if (!countdownEl || !titleEl) return;
-
-    const upcomingMatches = _upcomingMatches;
 
     clearInterval(_countdownInterval);
     clearTimeout(_liveTimeout);
@@ -34,32 +32,22 @@ export function initCountdown() {
     // The first match that is not over yet: it may be going on now
     const now         = Date.now();
     const endOf       = match => kickoffTime(match.dateTime) + MATCH_MINUTES * 60 * 1000;
-    const targetMatch = upcomingMatches.find(match => endOf(match) > now);
+    const targetMatch = _upcomingMatches.find(match => endOf(match) > now);
     const targetDate  = targetMatch ? kickoffTime(targetMatch.dateTime) : NaN;
 
+    showSponsor(targetMatch?.sponsor);
     if (!targetMatch) {
-        if (titleEl)      titleEl.textContent       = 'Geen wedstrijden gepland in de nabije toekomst.';
-        if (countdownEl)  countdownEl.style.display = 'none';
-        if (sponsorBlock) sponsorBlock.style.display = 'none';
+        titleEl.textContent       = 'Geen wedstrijden gepland in de nabije toekomst.';
+        countdownEl.style.display = 'none';
         return;
     }
 
     titleEl.textContent = targetMatch.title;
 
-    if (targetMatch.sponsor && sponsorBlock) {
-        sponsorLink.href   = targetMatch.sponsor.url;
-        sponsorLogo.src    = targetMatch.sponsor.logo;
-        sponsorLogo.alt    = `Logo ${targetMatch.sponsor.name}`;
-        sponsorLink.title  = `Bezoek website van ${targetMatch.sponsor.name} - Matchbalsponsor`;
-        sponsorBlock.style.display = 'block';
-    } else if (sponsorBlock) {
-        sponsorBlock.style.display = 'none';
-    }
-
     if (targetDate <= now) {
         countdownEl.style.display = 'none';
         showLive(countdownEl, true);
-        _liveTimeout = setTimeout(initCountdown, endOf(targetMatch) - now);   // then on to the next match
+        _liveTimeout = setTimeout(showNextMatch, endOf(targetMatch) - now);   // then on to the next match
         return;
     }
 
@@ -77,7 +65,7 @@ export function initCountdown() {
 
         if (distance <= 0) {
             clearInterval(_countdownInterval);
-            initCountdown();
+            showNextMatch();
             return;
         }
 
@@ -99,6 +87,21 @@ export function initCountdown() {
     _countdownInterval = setInterval(tickCountdown, 1000);
 }
 
+function showSponsor(sponsor) {
+    const block = document.getElementById('home-match-sponsor');
+    if (!block) return;
+
+    block.style.display = sponsor ? 'block' : 'none';
+    if (!sponsor) return;
+
+    const link = document.getElementById('home-sponsor-link');
+    const logo = document.getElementById('home-sponsor-logo');
+    link.href  = sponsor.url;
+    link.title = `Bezoek website van ${sponsor.name} - Matchbalsponsor`;
+    logo.src   = sponsor.logo;
+    logo.alt   = `Logo ${sponsor.name}`;
+}
+
 /** The line that takes the place of the countdown during a match. */
 function showLive(countdownEl, live) {
     let line = document.getElementById('countdown-live');
@@ -110,34 +113,4 @@ function showLive(countdownEl, live) {
         countdownEl.after(line);
     }
     if (line) line.hidden = !live;
-}
-
-/* Upcoming Match Data Sync */
-
-export function setCountdownData(upcomingMatches) {
-    _upcomingMatches = upcomingMatches;
-
-    const titleEl      = document.getElementById('next-match-title');
-    const countdownEl  = document.getElementById('countdown');
-    const sponsorBlock = document.getElementById('home-match-sponsor');
-
-    if (upcomingMatches.length === 0) {
-        if (titleEl)      titleEl.textContent       = 'Geen wedstrijden gepland in de nabije toekomst.';
-        if (countdownEl)  countdownEl.style.display = 'none';
-        if (sponsorBlock) sponsorBlock.style.display = 'none';
-        return;
-    }
-
-    const nextMatch = upcomingMatches[0];
-    if (titleEl) titleEl.textContent = nextMatch.title;
-
-    if (nextMatch.sponsor && sponsorBlock) {
-        document.getElementById('home-sponsor-link').href = nextMatch.sponsor.url;
-        const logo = document.getElementById('home-sponsor-logo');
-        logo.src  = nextMatch.sponsor.logo;
-        logo.alt  = `Logo ${nextMatch.sponsor.name}`;
-        sponsorBlock.style.display = 'block';
-    } else if (sponsorBlock) {
-        sponsorBlock.style.display = 'none';
-    }
 }

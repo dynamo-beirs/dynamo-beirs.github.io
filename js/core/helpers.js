@@ -1,5 +1,5 @@
 /**
- * utils/helpers.js — Shared helpers
+ * core/helpers.js — Shared helpers
  *
  * Central location for constants, maps, and pure utility functions
  * used across multiple pages and components.

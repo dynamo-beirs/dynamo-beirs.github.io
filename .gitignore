@@ -3,8 +3,8 @@
 Thumbs.db
 
 # Editor
-.idea/workspace.xml
-.idea/shelf/
+.idea/
+*.iml
 .vscode/
 
 # Tools

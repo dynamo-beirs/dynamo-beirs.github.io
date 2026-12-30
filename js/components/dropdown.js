@@ -1,5 +1,5 @@
 /**
- * utils/dropdown.js — Custom dropdown manager
+ * components/dropdown.js — Custom dropdown manager
  *
  * Provides reusable functions to initialise custom dropdowns and handle
  * global outside-click closing.

@@ -10,7 +10,7 @@
 import { animateOnScroll } from '../core/animations.js';
 import { fetchAllMatches, parseDDMMYYYY } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
-import { calcWinMargin, calcLossMargin } from '../core/helpers.js';
+import { calcWinMargin, calcLossMargin, slug } from '../core/helpers.js';
 import { buildResultCard, animateMatchCards, bindMatchCardClicks } from '../components/match-card.js';
 import { initDropdown, bindDropdownClose } from '../components/dropdown.js';
 
@@ -149,7 +149,7 @@ function initSearch() {
     const performSearch = (query) => {
         if (!window.allMatches) return;   // the error message is already on the page
         const filtered = window.allMatches.filter(m =>
-            m.title.toLowerCase().includes(query.toLowerCase())
+            slug(m.title).includes(slug(query))   // "fam maes" also finds "Fam. Maes"
         );
         renderSearchResults(filtered);
     };
@@ -187,7 +187,7 @@ function initSearch() {
         if (!window.allMatches || query.length < 1) return;
 
         const unique = [...new Set(window.allMatches.map(m => m.opponent))];
-        const hits   = unique.filter(o => o.toLowerCase().includes(query.toLowerCase())).slice(0, 5);
+        const hits   = unique.filter(o => slug(o).includes(slug(query))).slice(0, 5);
 
         if (hits.length === 0) return;
 

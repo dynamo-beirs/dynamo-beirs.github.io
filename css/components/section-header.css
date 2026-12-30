@@ -111,3 +111,10 @@
         height: 2px;
     }
 }
+
+/* Very small phones */
+@media (max-width: 350px) {
+    .page-hero h1 { font-size: 1.6rem; white-space: nowrap; }
+
+    .section-title { font-size: 1.3rem; }
+}

@@ -21,6 +21,8 @@
     color: var(--dark-gray);
 }
 
+.agenda p { text-wrap: balance; }
+
 .agenda p,
 .agenda small {
     color: var(--medium-gray);

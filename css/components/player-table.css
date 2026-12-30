@@ -190,3 +190,13 @@
         height: 22px;
     }
 }
+
+/* Very small phones */
+@media (max-width: 350px) {
+    .table-header,
+    .scorer-row,
+    .player-row {
+        grid-template-columns: 35px minmax(0, 1fr) 28px 28px 40px;
+        padding-inline: 0.4rem;
+    }
+}

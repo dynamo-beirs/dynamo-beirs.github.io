@@ -1024,8 +1024,8 @@ body {
     }
 }
 
-/* Desktop View (> 481px) */
-@media (min-width: 481px) {
+/* Desktop: the menu itself shows the home and search icons */
+@media (min-width: 1025px) {
     .header-logo-container { display: none; }
     .nav-link i { display: inline-block; }
     .nav-link span.nav-text { display: none; }
@@ -1041,12 +1041,31 @@ body {
     }
 
     .nav-container {
+        justify-content: space-between;
         padding: 0;
     }
 
     .mobile-menu-toggle {
         display: flex;
         padding: 7px 11px;
+        order: 1;
+    }
+
+    .header-logo-container {
+        display: flex;
+        position: absolute;
+        left: 50%;
+        order: 2;
+        transform: translateX(-50%);
+    }
+
+    .mobile-search-container {
+        display: flex;
+        order: 3;
+    }
+
+    .mobile-search-link i {
+        color: var(--dynamo-red);
     }
 
     .nav-links {
@@ -1129,13 +1148,11 @@ body {
 
     .nav-container {
         align-items: center;
-        justify-content: space-between;
         width: 100%;
     }
 
     .mobile-menu-toggle {
         padding: 5px 8px;
-        order: 1;
     }
 
     .mobile-menu-toggle span {
@@ -1145,23 +1162,6 @@ body {
 
     .mobile-menu-toggle.active span:nth-child(1) { transform: rotate(-45deg) translate(-6.5px, 6.3px); }
     .mobile-menu-toggle.active span:nth-child(3) { transform: rotate(45deg) translate(-6.5px, -6.3px); }
-
-    .header-logo-container {
-        display: flex;
-        position: absolute;
-        left: 50%;
-        order: 2;
-        transform: translateX(-50%);
-    }
-
-    .mobile-search-container {
-        display: flex;
-        order: 3;
-    }
-
-    .mobile-search-link i {
-        color: var(--dynamo-red);
-    }
 
     .nav-links {
         top: calc(100% + 7px);
@@ -1494,6 +1494,13 @@ body {
         width: 35px;
         height: 2px;
     }
+}
+
+/* Very small phones */
+@media (max-width: 350px) {
+    .page-hero h1 { font-size: 1.6rem; white-space: nowrap; }
+
+    .section-title { font-size: 1.3rem; }
 }
 
 /* ==== css/components/search-input.css ==== */
@@ -2152,6 +2159,11 @@ body.modal-open {
     }
 }
 
+/* Very small phones: the two numbers below each other */
+@media (max-width: 350px) {
+    .stat-box { flex-basis: 100%; }
+}
+
 /* ==== css/pages/players.css ==== */
 /* pages/PLAYERS.CSS */
 
@@ -2378,10 +2390,12 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
 @media (max-width: 1024px) {
     .filter-controls {
         flex-wrap: wrap;
+        justify-content: center;
     }
 
     .filter-btn {
         justify-content: center;
+        flex: 0 1 auto;
         max-width: none;
         padding: 0.5rem 1rem;
     }
@@ -2451,11 +2465,13 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
 
     .player-name {
         margin-bottom: 0.3rem;
-        word-break: break-word;
+        font-size: clamp(0.7rem, 3.5vw, 0.95rem);   /* the longest surname fits on one line */
+        overflow-wrap: break-word;
     }
 
     .player-position {
         margin-bottom: 0.6rem;
+        font-size: clamp(0.65rem, 3.2vw, 0.8rem);
     }
 
     .player-nationality {
@@ -2477,5 +2493,17 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
         top: -15px;
         width: 18px;
         height: 18px;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 350px) {
+    .filter-btn {
+        padding-inline: 0.2rem;
+        letter-spacing: 0;
+    }
+
+    .player-card {
+        padding-inline: 0.4rem;
     }
 }

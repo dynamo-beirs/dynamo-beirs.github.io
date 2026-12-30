@@ -215,3 +215,8 @@
         padding-inline: 0.2rem;
     }
 }
+
+/* Very small phones: the two numbers below each other */
+@media (max-width: 350px) {
+    .stat-box { flex-basis: 100%; }
+}

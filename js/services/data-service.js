@@ -247,7 +247,7 @@ export async function fetchTeamSeasonStats() {
         goalsConcededPerMatch: Math.abs(toFloat(get('D-/M'))),
         cleanSheets:           toInt(get('🧱')),
         cleanSheetsPerMatch:   toFloat(get('🧱/M')),
-        largestWinScore:       get('W')       || '0-0',
+        largestWinScore:       (get('W') || '0-0').replace(/\s/g, ''),   // "8 - 2", but every other score is "2-1"
         largestWinOpponent:    get('VS', 'W') || 'Onbekend',
         largestLossScore:      get('L')       || '0-0',
         largestLossOpponent:   get('VS', 'L') || 'Onbekend'

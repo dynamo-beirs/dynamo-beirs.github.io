@@ -12,7 +12,7 @@ function finds(edit, pattern, cell, options) {
     const found = findings.find(f => pattern.test(f.text));
     assert.ok(found, `${pattern} not in ${JSON.stringify(findings)}`);
     if (cell) assert.equal(found.cell, cell);
-    assert.doesNotMatch(JSON.stringify(findings), /Piet|Gast|Jan Test/);
+    assert.doesNotMatch(JSON.stringify(findings), /Piet|Gast|Jan Test/i);
     return findings;
 }
 
@@ -39,6 +39,51 @@ test('VGL differs',                   () => finds(s => { s.overview[1][3] = '2';
 test('season missing in VGL',         () => finds(s => { s.overview.splice(1, 1); }, /ontbreekt, het staat daardoor niet in de grafieken/));
 test('score differs in WEDSTRIJDEN',  () => finds(s => { s.matches[1][8] = '4'; }, /score 4-1, maar de seizoenssheet zegt 3-1/, 'I2'));
 test('match missing in WEDSTRIJDEN',  () => finds(s => { s.matches.pop(); }, /ontbreekt, ze staat daardoor niet op de zoekpagina/));
+
+test('scorer who is not ticked',      () => finds(s => { s.season[9][5] = 'FALSE'; }, /doelpuntenmaker is niet aangevinkt/, 'F10'));
+test('nobody ticked',                 () => finds(s => { [7, 9].forEach(r => { s.season[r][6] = 'FALSE'; }); }, /niemand is aangevinkt/, 'G8'));
+test('number of matches is empty',    () => finds(s => { s.season[7][11] = ''; }, /geen aantal wedstrijden in de spelerslijst, maar 3 keer aangevinkt/, 'L8'));
+test('clean sheets differ',           () => finds(s => { s.stat[12][3] = '1'; }, /🧱 is 1, maar de seizoenssheets geven 0/));
+test('points differ',                 () => finds(s => { s.stat[8][3] = '6'; }, /PTN is 6, maar de seizoenssheets geven 4/));
+test('sign of the goal difference',   () => {
+    const lost = s => { s.season[15][5] = '0'; s.season[18][5] = '/'; };   // 0-1, 0-2 and 1-1
+    finds(s => { lost(s); s.stat[7][3] = '3'; }, /D± is 3, maar de seizoenssheets geven -3/);
+    assert.ok(!check(s => { lost(s); s.stat[7][3] = '-3'; }).some(f => /^D±/.test(f.text) && f.sheet.startsWith('STAT')));
+});
+test('streak differs',                () => finds(s => { s.allTime[14][3] = '2'; }, /Langste Winstreak is 2, maar de seizoenssheets geven 1/));
+test('largest win differs',           () => finds(s => { s.stat[15][3] = 'FC Beta'; }, /grootste overwinning is 3-1 tegen FC Beta, maar de seizoenssheet geeft 3-1 tegen FC Alfa/));
+
+test('leftovers of the previous season', () => {
+    finds(s => { s.season[14][8] = 'Winst'; }, /wordt nog gespeeld, maar heeft al een uitslag/, 'I15');
+    finds(s => { s.season[18][8] = 'Piet Proef'; }, /wordt nog gespeeld, maar heeft al een uitslag/, 'I19');
+    assert.ok(!check(s => { s.season[18][8] = '/'; }).length);
+
+    const ticked = s => { s.season[7][8] = 'TRUE'; s.season[7][11] = '4'; s.players[2][5] = s.players[2][10] = '4'; };
+    finds(ticked, /wordt nog gespeeld, maar er zijn al spelers aangevinkt/, 'I8');
+    assert.deepEqual(check(ticked, { now: new Date(2027, 4, 13).getTime() }), []);   // two days before the match
+});
+
+test('ALL TIME: numbers per season and in total', () => {
+    finds(s => { s.players[3][7] = '-'; }, /'26-'27: een speler heeft hier 0 doelpunten, maar 2/, 'H4');
+    finds(s => { s.players[3][5] = '9'; }, /in totaal 9 wedstrijden, maar de seizoenen geven samen 3/, 'F4');
+    finds(s => { s.players.splice(5, 1); }, /ontbreekt in deze lijst/, "SZN '26-'27 B13");
+    finds(s => { s.players[3][2] = 'MID'; }, /andere positie/, "C4 en SZN '26-'27 D10");
+    finds(s => { s.players[0][10] = "'25 - '26"; }, /Seizoen '26-'27 ontbreekt bij de wedstrijden/);
+    finds(s => { s.players[0][11] = 'X'; }, /kolommen met de wedstrijden per seizoen zijn niet gevonden/);
+});
+
+test('ALL TIME: a column that is wrong as a whole is one finding', () => {
+    const findings = finds(s => {
+        for (let i = 0; i < 6; i++) s.players.splice(4, 0, ['', `X${i}`, 'AAN', '', '0', '1', '0', '0', '0', '', '1', '1']);
+    }, /bij veel spelers verschillen de wedstrijden/, 'K1');
+    assert.equal(findings.length, 1);
+});
+
+test('the player cards repeat the numbers of ALL TIME', () => {
+    const add = goals => s => { [1, 7, 9].forEach((r, i) => s.season[r].splice(14, 0, ...Array(Math.max(0, 14 - s.season[r].length)).fill(''), ...[['ALL TIME', 'D', 'M'], ['', '0', '3'], ['', goals, '3']][i])); };
+    assert.deepEqual(check(add('2')), []);
+    finds(add('5'), /2 doelpunten, maar 5 bij ALL TIME in de seizoenssheet/);
+});
 
 test('renamed title gives one clear finding per sheet', () => {
     const findings = finds(s => { s.season[2][4] = 'DAG'; }, /titel "DATUM" is niet gevonden/);

@@ -215,6 +215,10 @@ class MatchModal extends ModalBase {
             preview.alt        = imageLabel(match);
             preview.hidden     = false;
             button.textContent = canShareFile(file) ? 'Deel afbeelding' : 'Bewaar afbeelding';
+
+            // The picture pushes the button down: keep both in view
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            button.scrollIntoView({ block: 'end', behavior: calm ? 'auto' : 'smooth' });
         } catch (error) {
             console.error('Failed to make the picture:', error);
             if (this.current !== match) return;

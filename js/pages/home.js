@@ -13,6 +13,7 @@ import { FootballLoader } from '../components/loader.js';
 import { animateOnScroll, setupSmoothScrolling } from '../core/animations.js';
 import { startCountdown } from '../components/countdown.js';
 import { renderForm } from '../components/form-strip.js';
+import { renderMilestones } from '../components/milestones.js';
 import { fetchCurrentSeasonMatches, fetchTeamSeasonStats, fetchAllMatches, fetchSeasonPlayers } from '../services/data-service.js';
 
 /* Animation Elements Registry */
@@ -59,15 +60,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // Data loads in the background and fills in the placeholders.
     loadMatches();
     loadTeamStats();
+    getSeasonPlayers().then(renderMilestones);   // an empty list, also after an error, leaves the section out
 });
 
 /* Data Loading */
 
 let playersPromise = null;
 
-// Players are only needed when the "Doelpunten" card is opened.
-// The underlying CSV is the current-season sheet that is already cached,
-// so this resolves without a new network request.
+// For the milestones and the "Doelpunten" card. They are in the same sheet as the matches,
+// so this needs no extra network request.
 function getSeasonPlayers() {
     playersPromise ??= fetchSeasonPlayers().catch(error => {
         console.error('Error loading season players:', error);

@@ -164,3 +164,27 @@ test('head to head counts every match against one opponent', async () => {
     assert.deepEqual(found, [matches[0], matches[2], matches[3]]);
     assert.equal(headToHead(matches, 'FC Gamma').matches.length, 0);
 });
+
+test('milestones: close to one, or reached in the last match', async () => {
+    const { findMilestones } = await import('../js/components/milestones.js');
+    const player = (name, gamesTotal, goalsTotal, played = false, goals = 0) => ({ name, gamesTotal, goalsTotal, lastMatch: { played, goals } });
+    const found  = players => findMilestones(players).map(m => [m.name, m.kind.many, m.mark, m.left]);
+
+    assert.deepEqual(found([player('Ver Weg', 71, 21)]), []);
+    assert.deepEqual(found([player('Bijna', 97, 9)]), [['Bijna', 'doelpunten', 10, 1], ['Bijna', 'wedstrijden', 100, 3]]);
+    assert.deepEqual(found([player('Bereikt', 50, 11, true, 2)]), [['Bereikt', 'wedstrijden', 50, 0], ['Bereikt', 'doelpunten', 10, 0]]);
+    assert.deepEqual(found([player('Al langer', 50, 10)]), []);
+    assert.deepEqual(found([player('Nieuw', 0, 0)]), []);
+    assert.equal(found(Array.from({ length: 9 }, (_, i) => player(`Speler ${i}`, 24, 0))).length, 6);
+});
+
+test('what a player did in the last match', async () => {
+    const { readCurrentPlayers } = await import('../js/services/data-service.js');
+    const rows = seasonRows();
+    rows[14][7] = '';                  // the third match has no result yet, so the second is the last one
+    rows[7][6]  = 'FALSE';
+    rows[18][6] = 'PIET PROEF (x2)';
+
+    const last = Object.fromEntries(readCurrentPlayers(rows).map(p => [p.name, p.lastMatch]));
+    assert.deepEqual(last, { 'Jan Test': { played: false, goals: 0 }, 'Piet Proef': { played: true, goals: 2 } });
+});

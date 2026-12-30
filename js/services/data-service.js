@@ -12,7 +12,7 @@ import { SEASONS, shortSeason } from './seasons.js';
 import { locateAllTimePlayers, locateHeader, locateSeasonOverview, locateSeasonSheet, readTotals } from './sheet-layout.js';
 import {
     formatDisplayDate, getDynamoGoals, kickoffTime, MATCH_MINUTES, monthIndex, parseDate, parseGoalscorers,
-    POSITION_CODE_MAP, safeUrl
+    POSITION_CODE_MAP, safeUrl, slug
 } from '../core/helpers.js';
 
 /* Constants */
@@ -77,7 +77,7 @@ const matchTitle = (opponent, isHome) => (isHome ? `Dynamo Beirs vs ${opponent}`
 const scoreResult = (scored, conceded) => (scored > conceded ? 'winst' : scored < conceded ? 'verlies' : 'gelijk');
 const matchScore = (scored, conceded, isHome) => (isHome ? `${scored}-${conceded}` : `${conceded}-${scored}`);
 
-/** One match, as { match, cell }: cell('result') reads another row of the same column. Null for an empty column. */
+/** One match, as { match, cell, col }: cell('result') reads another row of the same column. Null for an empty column. */
 function readMatch(rows, matchRows, col) {
     const cell     = key => rows[matchRows[key]]?.[col] ?? '';
     const opponent = cell('opponent');
@@ -87,6 +87,7 @@ function readMatch(rows, matchRows, col) {
     const isHome = cell('homeAway').toLowerCase() === 'thuis';
     return {
         cell,
+        col,
         match: {
             title:    matchTitle(opponent, isHome),
             dateTime: { date, time: cell('time'), displayDate: formatDisplayDate(date) },
@@ -331,9 +332,13 @@ const readSeasonPlayers = (rows, { playerRows, playerCols }, extra) =>
 
 /** Players of this season, with the details for the player cards. */
 export async function fetchSeasonPlayers() {
-    const rows   = parseCsvRows(await fetchCsvCached(SHEET_URLS.currentSeason));
+    return readCurrentPlayers(parseCsvRows(await fetchCsvCached(SHEET_URLS.currentSeason)));
+}
+
+export function readCurrentPlayers(rows) {
     const layout = locateSeasonSheet(rows);
     const cols   = layout.playerCols;
+    const inLast = readLastMatch(rows, layout);
 
     return readSeasonPlayers(rows, layout, row => {
         const flag = NATIONALITY_MAP[row[cols.nationality]?.toUpperCase()]
@@ -344,8 +349,24 @@ export async function fetchSeasonPlayers() {
             gamesThisSeason: parseInt(row[cols.matches], 10),
             goalsThisSeason: parseInt(row[cols.goals], 10),
             gamesTotal:      toInt(row[cols.allTimeMatches]),
-            goalsTotal:      toInt(row[cols.allTimeGoals])
+            goalsTotal:      toInt(row[cols.allTimeGoals]),
+            lastMatch:       inLast(row)
         };
+    });
+}
+
+/** Function that tells what a player (row of the sheet) did in the last played match: { played, goals } */
+function readLastMatch(rows, layout) {
+    const last = readMatches(rows, layout)
+        .filter(({ cell }) => PLAYED_RESULTS.has(cell('result').toLowerCase()))
+        .sort((a, b) => byDate(a.match, b.match))
+        .at(-1);
+    if (!last) return () => ({ played: false, goals: 0 });
+
+    const scorers = parseGoalscorers(last.cell('goalscorers'));
+    return row => ({
+        played: /^(true|waar)$/i.test(row[last.col] ?? ''),
+        goals:  scorers.filter(s => slug(s.player) === slug(row[layout.playerCols.name])).reduce((sum, s) => sum + s.goals, 0)
     });
 }
 

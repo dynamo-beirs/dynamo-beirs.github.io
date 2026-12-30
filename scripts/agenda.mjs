@@ -4,12 +4,12 @@
  *
  *   node scripts/agenda.mjs
  *
- * Reads the copy of this season's sheet in data/ and holds every match of the season: played ones
+ * Reads the copies of the season sheets in data/ and holds every match since FIRST_SEASON: played ones
  * with their score. Phones and calendar apps download the file again by themselves, so a change in
  * the sheet reaches them without anyone doing anything. Run by .github/workflows/snapshot.yml.
  *
  * The same matches always give the same file, so nothing is committed when nothing changed.
- * A sheet without matches (a new season) keeps the previous file.
+ * The previous file is read too: it tells which appointment (UID) belongs to which match.
  */
 
 import fs from 'node:fs';
@@ -20,12 +20,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 globalThis.window ??= {};
 window.Papa ??= createRequire(import.meta.url)('../js/vendor/papaparse.min.js');
 
-const { parseCsvRows, readCurrentSeason, SHEET_URLS } = await import('../js/services/data-service.js');
+const { parseCsvRows, readCurrentSeason, seasonSheetUrl } = await import('../js/services/data-service.js');
+const { SEASONS, shortSeason } = await import('../js/services/seasons.js');
 const { MATCH_MINUTES, parseDate, slug } = await import('../js/core/helpers.js');
 const { snapshotFile } = await import('./snapshot.mjs');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PAGE = 'https://dynamo-beirs.github.io/html/matches.html';
+
+/** The calendar started in this season; its matches stay when a new season begins. */
+const FIRST_SEASON = '2026-2027';
 
 /* Clock changes: last Sunday of March and October, as in the whole EU */
 const TIMEZONE = [
@@ -88,15 +92,45 @@ function event(match, uid) {
     ];
 }
 
-export function buildAgenda(matches) {
-    const seen   = {};
-    const events = matches.filter(m => /\d{4}/.test(m.dateTime.date)).flatMap(match => {
+/** The appointments in a calendar file: { id, number, day } for UID "26-27-uit-fc-alfa-2" on 20270515 */
+function readAppointments(text) {
+    return text.replace(/\r?\n /g, '').split('BEGIN:VEVENT').slice(1).flatMap(part => {
+        const uid = part.match(/^UID:(.+)-(\d+)@/m), day = part.match(/^DTSTART[^:]*:(\d{8})/m);
+        return uid && day ? [{ id: uid[1], number: Number(uid[2]), day: day[1] }] : [];
+    });
+}
+
+/**
+ * Number of each match among the matches with the same id (same season, opponent and home/away).
+ * A match on the same day as before keeps its number; the others, oldest first, take the numbers
+ * that are left. So moving one match never swaps it with the other one.
+ */
+function numberMatches(days, before) {
+    const numbers = days.map(day => before.find(a => a.day === day)?.number);
+    const left    = before.map(a => a.number).filter(n => !numbers.includes(n));   // oldest first
+    let   last    = Math.max(0, ...before.map(a => a.number));
+    return numbers.map(n => n ?? left.shift() ?? ++last);
+}
+
+/** matches: oldest first. previous: text of the calendar as it is now. */
+export function buildAgenda(matches, previous = '') {
+    const appointments = readAppointments(previous);
+    const groups       = new Map();   // id -> its matches
+    const dated        = matches.filter(m => /\d{4}/.test(m.dateTime.date));
+
+    dated.forEach(match => {
         // The id does not contain the date: a match that moves stays the same appointment
         const [home, away] = match.title.split(' vs ');
         const id = slug(`${match.season} ${match.isHome ? 'thuis' : 'uit'} ${match.isHome ? away : home}`);
-        seen[id] = (seen[id] ?? 0) + 1;
-        return event(match, `${id}-${seen[id]}`);
+        groups.set(id, [...(groups.get(id) ?? []), match]);
     });
+
+    const uids = new Map();
+    for (const [id, group] of groups) {
+        const numbers = numberMatches(group.map(m => dayStamp(parseDate(m.dateTime.date))), appointments.filter(a => a.id === id));
+        group.forEach((match, i) => uids.set(match, `${id}-${numbers[i]}`));
+    }
+    const events = dated.flatMap(match => event(match, uids.get(match)));
 
     return [
         'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dynamo Beirs//Wedstrijden//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
@@ -107,15 +141,26 @@ export function buildAgenda(matches) {
     ].map(fold).join('\r\n') + '\r\n';
 }
 
+/**
+ * The matches of these seasons, oldest first. rowsOf(season) gives the rows of its sheet.
+ * Only matches with a date in the season of their sheet: a sheet that was copied for
+ * the new season holds the old matches until they are filled in.
+ */
+export function agendaMatches(seasons, rowsOf) {
+    return seasons.map(s => s.season).filter(season => season >= FIRST_SEASON).sort()
+        .flatMap(season => readCurrentSeason(rowsOf(season)).all.filter(m => m.season === shortSeason(season)));
+}
+
 /* CLI */
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const rows    = parseCsvRows(fs.readFileSync(path.join(ROOT, 'data', snapshotFile(SHEET_URLS.currentSeason)), 'utf8'));
-    const matches = readCurrentSeason(rows).all;
+    const file    = path.join(ROOT, 'agenda.ics');
+    const rowsOf  = season => parseCsvRows(fs.readFileSync(path.join(ROOT, 'data', snapshotFile(seasonSheetUrl(season))), 'utf8'));
+    const matches = agendaMatches(SEASONS, rowsOf);
     if (matches.length === 0) {
-        console.log('No matches in the sheet: agenda.ics is kept as it is');
+        console.log('No matches in the sheets: agenda.ics is kept as it is');
     } else {
-        fs.writeFileSync(path.join(ROOT, 'agenda.ics'), buildAgenda(matches));
+        fs.writeFileSync(file, buildAgenda(matches, fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''));
         console.log(`agenda.ics: ${matches.length} matches`);
     }
 }

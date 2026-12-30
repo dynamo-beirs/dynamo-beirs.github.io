@@ -99,6 +99,46 @@ test('calendar', async () => {
     assert.ok(off.split('\r\n').every(line => Buffer.byteLength(line) <= 75));
 });
 
+test('calendar: two matches against the same team never swap places', async () => {
+    const { agendaMatches, buildAgenda } = await import('../scripts/agenda.mjs');
+    const twoAway = (first, second) => {
+        const rows = seasonRows();
+        [rows[2][5], rows[5][5]] = [first, 'Uit'];   // both FC Alfa, both away
+        rows[2][8] = second;
+        return agendaMatches([{ season: '2026-2027' }], () => rows);
+    };
+    const days = text => Object.fromEntries([...text.replace(/\r\n /g, '').matchAll(/UID:26-27-uit-fc-alfa-(\d)@.*?DTSTART[^:]*:(\d{8})/gs)].map(m => [m[1], m[2]]));
+
+    const text = buildAgenda(twoAway('13 Sep 2026', '15 May 2027'));
+    assert.deepEqual(days(text), { 1: '20260913', 2: '20270515' });
+    assert.equal(buildAgenda(twoAway('13 Sep 2026', '15 May 2027'), text), text);
+
+    const moved = buildAgenda(twoAway('13 Sep 2026', '6 Sep 2026'), text);   // the second one is now the first
+    assert.deepEqual(days(moved), { 1: '20260913', 2: '20260906' });
+    assert.deepEqual(days(buildAgenda(twoAway('13 Sep 2026', '15 May 2027'), moved)), days(text));   // and back
+
+    const one = buildAgenda(twoAway('13 Sep 2026', '15 May 2027').slice(1), text);   // the first one is dropped
+    assert.deepEqual(days(one), { 2: '20270515' });
+    assert.deepEqual(days(buildAgenda(twoAway('13 Sep 2026', '15 May 2027'), one)), { 2: '20270515', 3: '20260913' });
+});
+
+test('calendar: matches of the previous season stay', async () => {
+    const { agendaMatches, buildAgenda } = await import('../scripts/agenda.mjs');
+    const seasons = [{ season: '2027-2028' }, { season: '2026-2027' }, { season: '2025-2026' }];
+    const agenda  = next => agendaMatches(seasons, season => { assert.notEqual(season, '2025-2026'); return season === '2027-2028' ? next : seasonRows(); });
+
+    const before = buildAgenda(agendaMatches(seasons.slice(1), () => seasonRows()));
+    assert.equal(buildAgenda(agenda(seasonRows()), before), before);   // the new sheet is still a copy of the old one
+
+    const next = seasonRows();
+    next[2].splice(5, 4, '12 Sep 2027', '19 Sep 2027', '3 Oct 2027', '14 May 2028');
+    const after  = buildAgenda(agenda(next), before);
+    const events = text => text.split('BEGIN:VEVENT').slice(1).map(e => e.split('END:VEVENT')[0]);
+    assert.equal(events(after).length, 8);
+    assert.deepEqual(events(after).slice(0, 4), events(before));
+    assert.equal(new Set(after.match(/UID:.*/g)).size, 8);
+});
+
 test('shared links find their match and player', async () => {
     const { matchKey, findMatch, findPlayer } = await import('../js/core/share.js');
     const match = (date, isHome = true) => ({ title: isHome ? 'Dynamo Beirs vs Fam. Maës' : 'Fam. Maës vs Dynamo Beirs', isHome, dateTime: { date } });

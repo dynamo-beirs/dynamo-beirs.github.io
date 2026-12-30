@@ -38,7 +38,7 @@ Live: [https://dynamo-beirs.github.io/](https://dynamo-beirs.github.io/)
 | `js/components/`, `js/core/`, `js/layout/` | Shared parts: cards, tables, dropdowns, windows, animations, keyboard support |
 | `js/services/` | Fetching and reading the sheets, and the list of seasons |
 | `data/` | Copy of the sheets, made automatically |
-| `agenda.ics` | Calendar with this season's matches to subscribe to, made automatically |
+| `agenda.ics` | Calendar with the matches since 2026-2027 to subscribe to, made automatically |
 | `scripts/` | Build, snapshot and sheet check (details at the top of each file) |
 | `tests/` | Automatic tests |
 | `docs/` | Guides (Dutch) |

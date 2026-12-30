@@ -33,3 +33,10 @@
     width: var(--content-width);
     margin: 0 auto;
 }
+
+/* Very small phones */
+@media (max-width: 350px) {
+    .stat-card { padding-inline: 0.4rem; }
+
+    .stat-label { font-size: 0.72rem; letter-spacing: 0; }
+}

@@ -109,6 +109,12 @@
     z-index: var(--z-dropdown);
 }
 
+/* No hover on a touch screen: the invisible tooltip would only make the page wider */
+@media (hover: none) {
+    .form-result::after,
+    .form-result::before { display: none; }
+}
+
 /* Toon tooltip bij hover */
 @media (hover: hover) {
     .form-result:hover::after,

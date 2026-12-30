@@ -223,10 +223,12 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
 @media (max-width: 1024px) {
     .filter-controls {
         flex-wrap: wrap;
+        justify-content: center;
     }
 
     .filter-btn {
         justify-content: center;
+        flex: 0 1 auto;
         max-width: none;
         padding: 0.5rem 1rem;
     }
@@ -296,11 +298,13 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
 
     .player-name {
         margin-bottom: 0.3rem;
-        word-break: break-word;
+        font-size: clamp(0.7rem, 3.5vw, 0.95rem);   /* the longest surname fits on one line */
+        overflow-wrap: break-word;
     }
 
     .player-position {
         margin-bottom: 0.6rem;
+        font-size: clamp(0.65rem, 3.2vw, 0.8rem);
     }
 
     .player-nationality {
@@ -322,5 +326,17 @@ body.filter-attacker { --hero-pipe-color: var(--dynamo-red); }
         top: -15px;
         width: 18px;
         height: 18px;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 350px) {
+    .filter-btn {
+        padding-inline: 0.2rem;
+        letter-spacing: 0;
+    }
+
+    .player-card {
+        padding-inline: 0.4rem;
     }
 }

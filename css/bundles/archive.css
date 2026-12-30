@@ -1024,8 +1024,8 @@ body {
     }
 }
 
-/* Desktop View (> 481px) */
-@media (min-width: 481px) {
+/* Desktop: the menu itself shows the home and search icons */
+@media (min-width: 1025px) {
     .header-logo-container { display: none; }
     .nav-link i { display: inline-block; }
     .nav-link span.nav-text { display: none; }
@@ -1041,12 +1041,31 @@ body {
     }
 
     .nav-container {
+        justify-content: space-between;
         padding: 0;
     }
 
     .mobile-menu-toggle {
         display: flex;
         padding: 7px 11px;
+        order: 1;
+    }
+
+    .header-logo-container {
+        display: flex;
+        position: absolute;
+        left: 50%;
+        order: 2;
+        transform: translateX(-50%);
+    }
+
+    .mobile-search-container {
+        display: flex;
+        order: 3;
+    }
+
+    .mobile-search-link i {
+        color: var(--dynamo-red);
     }
 
     .nav-links {
@@ -1129,13 +1148,11 @@ body {
 
     .nav-container {
         align-items: center;
-        justify-content: space-between;
         width: 100%;
     }
 
     .mobile-menu-toggle {
         padding: 5px 8px;
-        order: 1;
     }
 
     .mobile-menu-toggle span {
@@ -1145,23 +1162,6 @@ body {
 
     .mobile-menu-toggle.active span:nth-child(1) { transform: rotate(-45deg) translate(-6.5px, 6.3px); }
     .mobile-menu-toggle.active span:nth-child(3) { transform: rotate(45deg) translate(-6.5px, -6.3px); }
-
-    .header-logo-container {
-        display: flex;
-        position: absolute;
-        left: 50%;
-        order: 2;
-        transform: translateX(-50%);
-    }
-
-    .mobile-search-container {
-        display: flex;
-        order: 3;
-    }
-
-    .mobile-search-link i {
-        color: var(--dynamo-red);
-    }
 
     .nav-links {
         top: calc(100% + 7px);
@@ -1496,6 +1496,13 @@ body {
     }
 }
 
+/* Very small phones */
+@media (max-width: 350px) {
+    .page-hero h1 { font-size: 1.6rem; white-space: nowrap; }
+
+    .section-title { font-size: 1.3rem; }
+}
+
 /* ==== css/components/stat-card.css ==== */
 /* components/STAT-CARD.CSS */
 
@@ -1531,6 +1538,13 @@ body {
     gap: var(--grid-gap);
     width: var(--content-width);
     margin: 0 auto;
+}
+
+/* Very small phones */
+@media (max-width: 350px) {
+    .stat-card { padding-inline: 0.4rem; }
+
+    .stat-label { font-size: 0.72rem; letter-spacing: 0; }
 }
 
 /* ==== css/components/dropdown.css ==== */
@@ -1756,7 +1770,7 @@ body {
     margin: 4px 0;
     font-weight: 600;
     font-size: var(--text-lg);
-    line-height: 1;
+    line-height: 1.2;
     color: var(--dark-gray);
 }
 
@@ -1869,7 +1883,7 @@ body {
 /* Responsive: Mobile */
 @media (max-width: 480px) {
     .matches-grid {
-        grid-template-columns: repeat(2, minmax(160px, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .match-card {
@@ -1886,7 +1900,9 @@ body {
     }
 
     .match-card:not(.result) .match-score {
-        font-size: 0.9rem;
+        padding-inline: 0.4rem;
+        font-size: clamp(0.72rem, 3.4vw, 0.9rem);
+        white-space: nowrap;
     }
 }
 
@@ -2121,6 +2137,16 @@ body {
     .player-rank {
         width: 22px;
         height: 22px;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 350px) {
+    .table-header,
+    .scorer-row,
+    .player-row {
+        grid-template-columns: 35px minmax(0, 1fr) 28px 28px 40px;
+        padding-inline: 0.4rem;
     }
 }
 
@@ -3427,7 +3453,7 @@ body.modal-open {
     }
 
     #archive-stats-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

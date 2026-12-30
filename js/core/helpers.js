@@ -177,6 +177,18 @@ export function getOpponent(match) {
     return match.isHome ? match.title.split(' vs ')[1] : match.title.split(' vs ')[0];
 }
 
+/** All matches against one opponent: { won, drawn, lost, scored, conceded, matches }, matches in the order given. */
+export function headToHead(matches, opponent) {
+    const played = matches.filter(m => slug(getOpponent(m)) === slug(opponent));
+    const count  = result => played.filter(m => m.result === result).length;
+    const sum    = goals  => played.reduce((total, m) => total + goals(m), 0);
+    return {
+        won: count('winst'), drawn: count('gelijk'), lost: count('verlies'),
+        scored: sum(getDynamoGoals), conceded: sum(getOpponentGoals),
+        matches: played
+    };
+}
+
 export function formatName(name) {
     return name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 }

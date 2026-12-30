@@ -72,6 +72,11 @@ test('ALL TIME: numbers per season and in total', () => {
     finds(s => { s.players[0][11] = 'X'; }, /kolommen met de wedstrijden per seizoen zijn niet gevonden/);
 });
 
+test('a whole number with decimals is no mistake', () => {
+    assert.deepEqual(check(s => { s.players[2][4] = '0.00'; s.players[3][5] = '3,0'; s.season[9][10] = '2.00'; }), []);
+    finds(s => { s.players[3][5] = '3.50'; }, /in totaal 3\.50 wedstrijden/, 'F4');
+});
+
 test('ALL TIME: a column that is wrong as a whole is one finding', () => {
     const findings = finds(s => {
         for (let i = 0; i < 6; i++) s.players.splice(4, 0, ['', `X${i}`, 'AAN', '', '0', '1', '0', '0', '0', '', '1', '1']);

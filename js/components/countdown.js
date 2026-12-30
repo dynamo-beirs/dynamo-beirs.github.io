@@ -6,12 +6,13 @@
  * Shares internal state between initCountdown and setCountdownData.
  */
 
-import { monthIndex } from '../core/helpers.js';
+import { kickoffTime, MATCH_MINUTES } from '../core/helpers.js';
 
 /* Internal Module State */
 
 let _upcomingMatches = [];
 let _countdownInterval = null;
+let _liveTimeout       = null;
 
 /* Countdown Timer */
 
@@ -26,40 +27,17 @@ export function initCountdown() {
 
     const upcomingMatches = _upcomingMatches;
 
-    const parseMatchDateTime = (matchDate, matchTime) => {
-        if (!matchDate || !matchTime) return NaN;
-        const dateParts = matchDate.split(' ');
-        if (dateParts.length < 3) return NaN;
+    clearInterval(_countdownInterval);
+    clearTimeout(_liveTimeout);
+    showLive(countdownEl, false);
 
-        const timeParts = matchTime.split(':');
-        if (timeParts.length < 2) return NaN;
+    // The first match that is not over yet: it may be going on now
+    const now         = Date.now();
+    const endOf       = match => kickoffTime(match.dateTime) + MATCH_MINUTES * 60 * 1000;
+    const targetMatch = upcomingMatches.find(match => endOf(match) > now);
+    const targetDate  = targetMatch ? kickoffTime(targetMatch.dateTime) : NaN;
 
-        const month = monthIndex(dateParts[1]);
-        if (month === undefined) return NaN;
-
-        return new Date(
-            dateParts[2],
-            month,
-            dateParts[0],
-            timeParts[0],
-            timeParts[1]
-        ).getTime();
-    };
-
-    const now = Date.now();
-    let targetMatch = null;
-    let targetDate  = NaN;
-
-    for (const match of upcomingMatches) {
-        const parsed = parseMatchDateTime(match.dateTime.date, match.dateTime.time);
-        if (!isNaN(parsed) && parsed > now) {
-            targetMatch = match;
-            targetDate  = parsed;
-            break;
-        }
-    }
-
-    if (!targetMatch || isNaN(targetDate)) {
+    if (!targetMatch) {
         if (titleEl)      titleEl.textContent       = 'Geen wedstrijden gepland in de nabije toekomst.';
         if (countdownEl)  countdownEl.style.display = 'none';
         if (sponsorBlock) sponsorBlock.style.display = 'none';
@@ -78,9 +56,14 @@ export function initCountdown() {
         sponsorBlock.style.display = 'none';
     }
 
-    countdownEl.style.display = 'flex';
+    if (targetDate <= now) {
+        countdownEl.style.display = 'none';
+        showLive(countdownEl, true);
+        _liveTimeout = setTimeout(initCountdown, endOf(targetMatch) - now);   // then on to the next match
+        return;
+    }
 
-    if (_countdownInterval) clearInterval(_countdownInterval);
+    countdownEl.style.display = 'flex';
 
     const unitEls = {
         days:    document.getElementById('days'),
@@ -92,7 +75,7 @@ export function initCountdown() {
     function tickCountdown() {
         const distance = targetDate - Date.now();
 
-        if (distance < 0) {
+        if (distance <= 0) {
             clearInterval(_countdownInterval);
             initCountdown();
             return;
@@ -114,6 +97,19 @@ export function initCountdown() {
 
     tickCountdown();
     _countdownInterval = setInterval(tickCountdown, 1000);
+}
+
+/** The line that takes the place of the countdown during a match. */
+function showLive(countdownEl, live) {
+    let line = document.getElementById('countdown-live');
+    if (!line && live) {
+        line = document.createElement('p');
+        line.id          = 'countdown-live';
+        line.className   = 'countdown-live';
+        line.textContent = 'De wedstrijd is bezig';
+        countdownEl.after(line);
+    }
+    if (line) line.hidden = !live;
 }
 
 /* Upcoming Match Data Sync */

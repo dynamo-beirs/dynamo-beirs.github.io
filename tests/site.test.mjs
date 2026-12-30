@@ -58,6 +58,23 @@ test('one season is read from its sheet', async () => {
     assert.deepEqual(goldenShoe, { gold: '?', silver: '?', bronze: '?' });
 });
 
+test('a match stays on the site until its score is known', async () => {
+    const { readCurrentSeason } = await import('../js/services/data-service.js');
+    const at = (day, hour, minute = 0, result = '') => {
+        const rows = seasonRows();
+        rows.find(row => row[1] === 'GEBEURTENIS')[8] = result;   // the match of 15 May 2027 at 19:30
+        const { upcoming, past, recent } = readCurrentSeason(rows, new Date(2027, 4, day, hour, minute).getTime());
+        return [upcoming.length, past.length, recent.length];
+    };
+    assert.deepEqual(at(15, 10), [1, 3, 3]);      // match day
+    assert.deepEqual(at(15, 20), [1, 3, 3]);      // being played
+    assert.deepEqual(at(15, 21, 15), [0, 3, 4]);  // over: waiting for the score
+    assert.deepEqual(at(29, 10), [0, 3, 4]);
+    assert.deepEqual(at(30, 10), [0, 3, 3]);      // two weeks later: given up
+    assert.deepEqual(at(15, 22, 0, 'Afgelast'), [1, 3, 3]);
+    assert.deepEqual(at(16, 10, 0, 'Afgelast'), [0, 3, 3]);
+});
+
 test('calendar', async () => {
     const { buildAgenda } = await import('../scripts/agenda.mjs');
     const { readCurrentSeason } = await import('../js/services/data-service.js');

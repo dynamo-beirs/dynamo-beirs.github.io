@@ -21,12 +21,11 @@ globalThis.window ??= {};
 window.Papa ??= createRequire(import.meta.url)('../js/vendor/papaparse.min.js');
 
 const { parseCsvRows, readCurrentSeason, SHEET_URLS } = await import('../js/services/data-service.js');
-const { parseDate, slug } = await import('../js/core/helpers.js');
+const { MATCH_MINUTES, parseDate, slug } = await import('../js/core/helpers.js');
 const { snapshotFile } = await import('./snapshot.mjs');
 
-const ROOT          = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MATCH_MINUTES = 105;   // two halves and the break
-const PAGE          = 'https://dynamo-beirs.github.io/html/matches.html';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PAGE = 'https://dynamo-beirs.github.io/html/matches.html';
 
 /* Clock changes: last Sunday of March and October, as in the whole EU */
 const TIMEZONE = [

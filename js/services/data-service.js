@@ -10,7 +10,10 @@
 import { fetchCsvCached, fetchCsvLive } from './fetch-csv.js';
 import { SEASONS, shortSeason } from './seasons.js';
 import { locateAllTimePlayers, locateHeader, locateSeasonOverview, locateSeasonSheet, readTotals } from './sheet-layout.js';
-import { formatDisplayDate, getDynamoGoals, monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP, safeUrl } from '../core/helpers.js';
+import {
+    formatDisplayDate, getDynamoGoals, kickoffTime, MATCH_MINUTES, monthIndex, parseDate, parseGoalscorers,
+    POSITION_CODE_MAP, safeUrl
+} from '../core/helpers.js';
 
 /* Constants */
 
@@ -109,10 +112,20 @@ export async function fetchCurrentSeasonMatches() {
     return readCurrentSeason(parseCsvRows(await fetchCsvCached(SHEET_URLS.currentSeason)));
 }
 
-/** Also used by scripts/agenda.mjs */
-export function readCurrentSeason(rows) {
-    const matches = { upcoming: [], past: [], all: [] };
-    const startOfToday = new Date().setHours(0, 0, 0, 0);
+/** How long a played match without a score stays on the site as "Uitslag volgt". */
+const RESULT_WAIT_DAYS = 14;
+
+/**
+ * The matches of a season sheet, oldest first (also used by scripts/agenda.mjs):
+ *   upcoming  still to play, or being played now
+ *   past      with a score
+ *   recent    past, plus the matches that are over but have no score in the sheet yet
+ *   all       everything
+ */
+export function readCurrentSeason(rows, now = Date.now()) {
+    const matches = { upcoming: [], past: [], recent: [], all: [] };
+    const startOfToday = new Date(now).setHours(0, 0, 0, 0);
+    const waitingSince = new Date(startOfToday).setDate(new Date(startOfToday).getDate() - RESULT_WAIT_DAYS);
 
     for (const { match, cell } of readMatches(rows, locateSeasonSheet(rows))) {
         const { date, time } = match.dateTime;
@@ -133,20 +146,25 @@ export function readCurrentSeason(rows) {
             match.result      = result;
             match.goalscorers = parseGoalscorers(cell('goalscorers'));
             matches.past.push(match);
+            matches.recent.push(match);
         } else {
             // Any other text ("Afgelast", "Uitgesteld") is not a result: show it instead of
             // the kick-off time. The countdown skips a match without a valid time.
             if (result) match.dateTime.time = result.charAt(0).toUpperCase() + result.slice(1);
 
-            // Not played and the match day is over: no longer an upcoming match
-            const isOver = /\d{4}/.test(date) && parseDate(date) < startOfToday;
-            if (!isOver) matches.upcoming.push(match);
+            const dayIsOver = /\d{4}/.test(date) && parseDate(date) < startOfToday;
+            const kickoff   = kickoffTime(match.dateTime);   // NaN: cancelled or no clear time
+            const isPlayed  = dayIsOver || kickoff + MATCH_MINUTES * 60 * 1000 <= now;
+
+            if (!isPlayed) matches.upcoming.push(match);
+            else if (!isNaN(kickoff) && kickoff >= waitingSince) matches.recent.push(match);
         }
         matches.all.push(match);
     }
 
     matches.all.sort(byDate);
     matches.past.sort(byDate);
+    matches.recent.sort(byDate);
     matches.upcoming.sort(byDate);
 
     // The first match decides the season of the whole sheet

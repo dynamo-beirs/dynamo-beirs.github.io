@@ -6,7 +6,7 @@
  */
 
 import { makeButton, matchLabel } from '../core/a11y.js';
-import { escapeHtml, resultToClass, resultToIcon } from '../core/helpers.js';
+import { escapeHtml, relativeDate, resultToClass, resultToIcon } from '../core/helpers.js';
 
 /* Card HTML Builder */
 
@@ -38,6 +38,35 @@ export function buildResultCard(match, { extraClass = '', showSeason = false } =
                 ${showSeason && match.season
         ? `<span class="match-season"><i class="icon-trophy-solid"></i> ${escapeHtml(match.season)}</span>`
         : ''}
+            </div>
+        </div>
+    `;
+
+    return card;
+}
+
+/** Card without a score: a match to come or, with waiting, one that is over but has no score yet. */
+export function buildOpenCard(match, { waiting = false } = {}) {
+    const [homeTeam, awayTeam] = match.title.split(' vs ');
+    const day = relativeDate(match.dateTime);
+
+    const card = document.createElement('div');
+    card.className = `match-card${waiting ? ' waiting' : ''}`;
+    card.setAttribute('data-match-data', JSON.stringify(match));
+
+    card.innerHTML = `
+        <span class="result-icon"><i class="icon-hourglass-half-solid"></i></span>
+        <div class="match-body">
+            <div class="match-teams">
+                <div class="home-team">${escapeHtml(homeTeam)}</div>
+                <div class="vs-divider">vs</div>
+                <div class="away-team">${escapeHtml(awayTeam)}</div>
+            </div>
+            <div class="match-score">${waiting ? 'Uitslag volgt' : `${escapeHtml(day)} — ${escapeHtml(match.dateTime.time)}`}</div>
+            <div class="match-details">
+                ${waiting
+        ? `<span class="match-date"><i class="icon-calendar-solid"></i> ${escapeHtml(day)}</span>`
+        : `<div class="match-venue"><i class="icon-location-dot-solid"></i> ${escapeHtml(match.stadium)}</div>`}
             </div>
         </div>
     `;
@@ -84,7 +113,7 @@ export function bindMatchCardClicks(selector) {
     document.querySelectorAll(selector).forEach(card => {
         const data = card.getAttribute('data-match-data');
         const showSeason = Boolean(card.querySelector('.match-season'));
-        if (data) makeButton(card, { label: matchLabel(JSON.parse(data), { showSeason }), opensDialog: true });
+        if (data) makeButton(card, { label: matchLabel(JSON.parse(data), { showSeason, waiting: card.classList.contains('waiting') }), opensDialog: true });
 
         card.addEventListener('click', () => {
             const raw = card.getAttribute('data-match-data');

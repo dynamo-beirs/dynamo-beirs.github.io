@@ -1,13 +1,14 @@
 name: Snapshot (copy of the Google Sheets in data/)
 
-# Every 15 minutes: download the published sheets and commit them to master, but ONLY when
+# Download the published sheets and commit them to master, but ONLY when
 # a sheet really changed (scripts/snapshot.mjs ignores line endings, so unchanged sheets,
 # such as past seasons, never produce a commit). The site serves this copy on a first visit
 # and checks Google behind it (js/services/fetch-csv.js).
 #
-# Also runs after every Build and by hand (Actions > Snapshot > Run workflow): GitHub does
-# not guarantee scheduled runs. They can be late or skipped, most of all around :00, :15, :30 and :45,
-# and they are paused after 60 days without repo activity.
+# The schedule asks for every 15 minutes, but GitHub does not guarantee scheduled runs: in December 2026
+# they came 5 to 8 hours apart. They are also paused after 60 days without repo activity. That is why
+# scripts/snel-vernieuwen.gs, which runs at Google, starts this workflow after a change in the sheet.
+# Also runs after every Build and by hand (Actions > Snapshot > Run workflow).
 #
 # Then the sheets are checked for mistakes (scripts/check-sheets.mjs). That only warns, in the summary
 # of the run and in the issue "Controle van de sheets"; it never stops anything.

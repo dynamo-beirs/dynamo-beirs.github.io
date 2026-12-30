@@ -8,7 +8,7 @@
  *                       If the refreshed data differs, a small notice offers a reload
  *                       (the page itself is not re-rendered behind the visitor's back).
  *   older / no cache  → the SNAPSHOT first (data/gid-<gid>.csv, a copy of the sheet that a GitHub
- *                       Action refreshes every 15 minutes; same host, so fast). It is served at once
+ *                       Action refreshes; same host, so fast). It is served at once
  *                       and checked against Google after the page has loaded; Google's answer is stored
  *                       in localStorage and a differing answer shows the reload notice.
  *                       No snapshot (404, offline)? Then Google directly, and if that fails too an
@@ -231,7 +231,7 @@ export async function fetchCsvCached(url) {
         }
     }
 
-    // Snapshot: a copy of the sheet next to the site, refreshed every 15 minutes. Served at once;
+    // Snapshot: a copy of the sheet next to the site, some hours old at most. Served at once;
     // Google is asked afterwards and that answer goes into localStorage (not the snapshot itself).
     const snapshot = await fetchSnapshot(url);
     if (_memoryCache.has(url)) return _memoryCache.get(url);   // a concurrent caller got there first

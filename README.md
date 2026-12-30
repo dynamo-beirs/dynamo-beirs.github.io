@@ -85,7 +85,7 @@ All matches and statistics come from the club's Google Sheets. A change in the s
 |---|---|---|
 | Tests | Every pull request | Runs the tests and checks that the generated files are up to date |
 | Build | Every change on `master` | Updates the generated files |
-| Snapshot | After every build, and on a schedule | Updates `data/` and `agenda.ics`, and reports mistakes in the sheets in the issue "Controle van de sheets" |
+| Snapshot | After a change in the sheet ([docs/snel-vernieuwen.md](docs/snel-vernieuwen.md)), after every build, and on a schedule (every few hours) | Updates `data/` and `agenda.ics`, and reports mistakes in the sheets in the issue "Controle van de sheets" |
 
 ---
 

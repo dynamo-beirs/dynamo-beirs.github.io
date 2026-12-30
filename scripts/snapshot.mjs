@@ -78,7 +78,7 @@ export async function runSnapshot({ urls, dataDir = DATA_DIR, fetchImpl = fetch,
     const readme = [
         '# data/',
         '',
-        'Generated copy of the published Google Sheets (`scripts/snapshot.mjs`, run every 15 minutes by',
+        'Generated copy of the published Google Sheets (`scripts/snapshot.mjs`, run by',
         '`.github/workflows/snapshot.yml`). Do not edit by hand: the next run overwrites it.',
         'Birthdays are left out on purpose.',
         '',

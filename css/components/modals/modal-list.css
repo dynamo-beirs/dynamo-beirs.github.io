@@ -9,19 +9,19 @@
     gap: 0.6rem;
 }
 
-.modal-list li {
+/* A line is a link, or a div when there is nothing to open */
+.modal-list li > * {
     padding: 0.6rem;
     background: var(--nested-box);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-medium);
     color: var(--dark-gray);
+    text-decoration: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
 }
-
-.modal-list li[hidden] { display: none; }
 
 .modal-list strong,
 .modal-list small { display: block; }

@@ -6,7 +6,7 @@
  */
 
 import { escapeHtml, getOpponent, headToHead, kickoffTime, resultToClass } from '../../core/helpers.js';
-import { canShareFile, matchKey, matchLink, shareFile, showNotice } from '../../core/share.js';
+import { canShareFile, forgetSharedKey, matchKey, matchLink, shareFile, showNotice } from '../../core/share.js';
 import { fetchAllMatches } from '../../services/data-service.js';
 import { ModalBase } from './modal-base.js';
 
@@ -235,16 +235,31 @@ class MatchModal extends ModalBase {
             </ul>
             <p class="h2h-note">Doelpunten: ${scored} voor, ${conceded} tegen</p>
             ${this._listHtml(matches.map(match => this.headToHeadItem(match, matchKey(match) === thisKey)), `Toon alle ${matches.length} wedstrijden`)}`;
+        body.onclick = event => this.openFromList(event, matches);
     }
 
     headToHeadItem(match, isThisMatch) {
         const year    = match.dateTime.date.split('-')[2];
         const details = [match.isHome ? 'Thuis' : 'Uit', match.result, isThisMatch && 'deze wedstrijd'].filter(Boolean).join(', ');
+        const content = `
+                <span><strong>${escapeHtml(`${match.dateTime.displayDate} ${year}`)}</strong> <small>${escapeHtml(details)}</small></span>
+                <span class="modal-list-value">${escapeHtml(match.score)}</span>`;
         return `
             <li class="${resultToClass(match.result)}">
-                <span><strong>${escapeHtml(`${match.dateTime.displayDate} ${year}`)}</strong><small>${escapeHtml(details)}</small></span>
-                <span class="modal-list-value">${escapeHtml(match.score)}</span>
+                ${isThisMatch ? `<div>${content}</div>` : `<a href="${escapeHtml(matchLink(match))}">${content}</a>`}
             </li>`;
+    }
+
+    /** Another match from the list, in the same window. The link itself is for a new tab. */
+    async openFromList(event, matches) {
+        const link = event.target.closest('.modal-list a');
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+
+        const card = this.originEl;   // where the window came from: closing goes back there
+        forgetSharedKey();            // the address may still hold the previous match
+        await this.show(matches.find(match => matchLink(match) === link.href));
+        this.originEl = card;
     }
 }
 

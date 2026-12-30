@@ -73,6 +73,24 @@ export function showNotice(text) {
     setTimeout(() => own.remove(), 4000);
 }
 
+/** Hands a file to the share menu of a phone or tablet; a computer saves it. */
+export const canShareFile = file => window.matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [file] });
+
+export async function shareFile(file, url) {
+    if (canShareFile(file)) {
+        try {
+            await navigator.share({ files: [file] });
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') return;   // closed without choosing
+        }
+    }
+    const link = document.createElement('a');
+    link.href     = url;
+    link.download = file.name;
+    link.click();
+}
+
 /** Phones and tablets open their own share menu, a computer copies the link. */
 export async function share(text, url) {
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {

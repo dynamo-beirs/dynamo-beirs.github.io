@@ -5,6 +5,7 @@
  */
 
 import { makeButton } from '../core/a11y.js';
+import { matchLink, playerLink } from '../core/share.js';
 import { formatName, getOpponent, getDynamoGoals, getOpponentGoals, goalsConcededByTeam } from '../core/helpers.js';
 
 const icon       = name => `<i class="icon-${name}-solid"></i>`;
@@ -43,7 +44,7 @@ const STATS = {
         title: 'Doelpunten', headerIconHtml: icon('futbol'), theme: 'var(--dynamo-red)',
         list: ({ players }) => players.filter(p => p.goals > 0)
             .sort((a, b) => b.goals - a.goals)
-            .map(p => ({ title: formatName(p.name), badge: p.goals }))
+            .map(p => ({ title: formatName(p.name), badge: p.goals, href: playerLink(p) }))
     },
     conceded: {
         title: 'Tegendoelpunten', headerIconHtml: icon('futbol'), theme: 'var(--dynamo-red)',
@@ -65,7 +66,7 @@ const STATS = {
 export function bindStatCards(selector, stats, getData, { showYear = false } = {}) {
     const matchItem = m => {
         const year = showYear ? m.dateTime.date.match(/\d{4}/)?.[0] : null;
-        return { title: getOpponent(m), subtitle: [m.dateTime.displayDate, year].filter(Boolean).join(' '), badge: m.score };
+        return { title: getOpponent(m), subtitle: [m.dateTime.displayDate, year].filter(Boolean).join(' '), badge: m.score, href: matchLink(m) };
     };
 
     document.querySelectorAll(selector).forEach((card, i) => {

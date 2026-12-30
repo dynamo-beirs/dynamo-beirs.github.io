@@ -688,10 +688,10 @@ section.pb-0 { padding-bottom: 0; }
 :is(
     .stat-card, .contact-card, .countdown-box,
     .match-sponsor-link, .player-card, .stat-category,
-    .record-category, .modal-section:not(.has-links), .stat-modal-item, .goalscorers-section,
+    .record-category, .modal-section:not(.has-links), .stat-modal-item, a.goalscorer-item,
     .score-display, #modalSponsorLink, .season-stats-section,
     .all-time-stats-section:not(.has-links), .podium-block, .match-card,
-    .form-result, .modal-list a, .overview-section .stat-card
+    .form-result, .modal-list a, .next-match-btn, .overview-section .stat-card
 ) {
     --current-hover-scale: var(--hover-scale);
     will-change: transform;
@@ -703,10 +703,10 @@ section.pb-0 { padding-bottom: 0; }
 :is(
     .stat-card, .contact-card, .countdown-box,
     .match-sponsor-link, .player-card, .stat-category,
-    .record-category, .modal-section:not(.has-links), .stat-modal-item, .goalscorers-section,
+    .record-category, .modal-section:not(.has-links), .stat-modal-item, a.goalscorer-item,
     .score-display, #modalSponsorLink, .season-stats-section,
     .all-time-stats-section:not(.has-links), .podium-block, .match-card,
-    .form-result, .modal-list a, .overview-section .stat-card
+    .form-result, .modal-list a, .next-match-btn, .overview-section .stat-card
 ):hover {
     box-shadow: var(--shadow-hover);
     transform: scale(var(--current-hover-scale)) !important;
@@ -750,10 +750,10 @@ section.pb-0 { padding-bottom: 0; }
     :is(
         .stat-card, .contact-card, .countdown-box,
         .match-sponsor-link, .player-card, .stat-category,
-        .record-category, .modal-section:not(.has-links), .stat-modal-item, .goalscorers-section,
+        .record-category, .modal-section:not(.has-links), .stat-modal-item, a.goalscorer-item,
         .score-display, #modalSponsorLink, .season-stats-section,
         .all-time-stats-section:not(.has-links), .podium-block, .match-card,
-        .form-result, .modal-list a, .overview-section .stat-card, .timeline-item
+        .form-result, .modal-list a, .next-match-btn, .overview-section .stat-card, .timeline-item
     ):hover {
         box-shadow: var(--shadow-hover);
         transform: none !important;
@@ -1987,6 +1987,30 @@ body {
     text-align: center;
 }
 
+/* The link of the name covers the whole row */
+.scorer-row,
+.player-row {
+    position: relative;
+}
+
+.player-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.player-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.player-link:focus-visible { outline: none; }
+
+.player-link:focus-visible::after {
+    outline: 3px solid var(--dark-gray);
+    outline-offset: -3px;
+}
+
 /* Rank Badge */
 .scorer-rank,
 .player-rank {
@@ -2028,7 +2052,7 @@ body {
 .table-cell.player-position,
 .table-cell.scorer-position {
     position: relative;
-    cursor: pointer;
+    z-index: 1;   /* above the link, for the tooltip */
 }
 
 .table-cell.player-position .tooltip,
@@ -2725,6 +2749,7 @@ body.modal-open {
 }
 
 .goalscorer-item {
+    text-decoration: none;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3050,6 +3075,8 @@ body.modal-open {
     align-items: center;
     justify-content: space-between;
     padding: 0.8rem;
+    color: inherit;
+    text-decoration: none;
     background: white;
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-medium);
@@ -3227,6 +3254,35 @@ body.modal-open {
     line-height: 1.2;
     color: var(--dark-gray);
     text-align: center;
+}
+
+/* The link of the name covers the whole step */
+.podium-step { position: relative; }
+
+.podium-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.podium-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+}
+
+.podium-link:focus-visible { outline: none; }
+
+.podium-link:focus-visible::after {
+    outline: 3px solid var(--dark-gray);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .podium-step:has(.podium-link:hover) .podium-block {
+        box-shadow: var(--shadow-hover);
+        transform: scale(var(--hover-scale));
+    }
 }
 
 .podium-block {

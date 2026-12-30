@@ -113,6 +113,35 @@
     text-align: center;
 }
 
+/* The link of the name covers the whole step */
+.podium-step { position: relative; }
+
+.podium-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.podium-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+}
+
+.podium-link:focus-visible { outline: none; }
+
+.podium-link:focus-visible::after {
+    outline: 3px solid var(--dark-gray);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .podium-step:has(.podium-link:hover) .podium-block {
+        box-shadow: var(--shadow-hover);
+        transform: scale(var(--hover-scale));
+    }
+}
+
 .podium-block {
     display: flex;
     flex-direction: column;

@@ -245,7 +245,8 @@ function renderSeasonPlayers() {
         container: document.querySelector('#player-season-stats .player-stats-table'),
         dropdown:  document.getElementById('season-sort'),
         rowClass:  'player-row',
-        players:   seasonPlayers
+        players:   seasonPlayers,
+        hasProfile: () => true
     });
 }
 

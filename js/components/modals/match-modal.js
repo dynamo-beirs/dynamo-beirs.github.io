@@ -5,9 +5,9 @@
  * Extends ModalBase and is exposed globally as window.matchModal.
  */
 
-import { escapeHtml, getOpponent, headToHead, kickoffTime, resultToClass } from '../../core/helpers.js';
-import { canShareFile, forgetSharedKey, matchKey, matchLink, shareFile, showNotice } from '../../core/share.js';
-import { fetchAllMatches } from '../../services/data-service.js';
+import { escapeHtml, getOpponent, headToHead, kickoffTime, resultToClass, slug } from '../../core/helpers.js';
+import { canShareFile, findPlayer, forgetSharedKey, matchKey, matchLink, playerLink, shareFile, showNotice } from '../../core/share.js';
+import { fetchAllMatches, fetchAllTimePlayers } from '../../services/data-service.js';
 import { ModalBase } from './modal-base.js';
 
 class MatchModal extends ModalBase {
@@ -17,9 +17,15 @@ class MatchModal extends ModalBase {
         this.picture = null;   // { file, url } of the match, once it is made
     }
 
-    _loadExtra() { return fetchAllMatches(); }
+    async _loadExtra() {
+        const [matches, players] = await Promise.all([fetchAllMatches(), fetchAllTimePlayers().catch(() => [])]);
+        return { matches, players };
+    }
 
-    _fillExtra(matchData, allMatches) { this.renderHeadToHead(matchData, allMatches); }
+    _fillExtra(matchData, extra) {
+        this.renderHeadToHead(matchData, extra?.matches);
+        this.renderGoalscorers(matchData.goalscorers ?? [], extra?.players);
+    }
 
     _fill(matchData) {
         const {
@@ -27,7 +33,6 @@ class MatchModal extends ModalBase {
             dateTime    = {},
             season      = '',
             stadium     = 'Onbekend stadion',
-            goalscorers = [],
             score       = null,
             result      = null,
             isUpcoming  = false,
@@ -50,7 +55,7 @@ class MatchModal extends ModalBase {
         const modalContent = this.modal.querySelector('.modal-content');
         if (modalContent) {
             modalContent.classList.toggle('upcoming-match', isUpcoming);
-            this.renderContent(title, dateTime, season, stadium, goalscorers, score, isUpcoming, isHome, sponsor);
+            this.renderContent(title, dateTime, season, stadium, score, isUpcoming, isHome, sponsor);
             this.resetMatchImage(matchData);
             modalContent.scrollTop = 0;
 
@@ -70,7 +75,7 @@ class MatchModal extends ModalBase {
 
     /* Content Population */
 
-    renderContent(title, dateTime, season, stadium, goalscorers, score, isUpcoming, isHome, sponsor) {
+    renderContent(title, dateTime, season, stadium, score, isUpcoming, isHome, sponsor) {
         const titleEl = this.modal.querySelector('#modalMatchTitle');
         if (titleEl) {
             const [homeTeam, awayTeam] = title.split(' vs ').map(t => t.trim());
@@ -105,7 +110,6 @@ class MatchModal extends ModalBase {
         const goalscorersSection = this.modal.querySelector('.goalscorers-section');
         if (goalscorersSection) {
             goalscorersSection.style.display = isUpcoming ? 'none' : 'block';
-            if (!isUpcoming) this.renderGoalscorers(goalscorers);
         }
 
         const sponsorSection = this.modal.querySelector('#modalMatchSponsor');
@@ -140,7 +144,8 @@ class MatchModal extends ModalBase {
         return Object.entries(counts);
     }
 
-    renderGoalscorers(goalscorers) {
+    /** With a link to who has a profile: guest players and own goals have none. */
+    renderGoalscorers(goalscorers, players = []) {
         const list = this.modal.querySelector('#goalscorersList');
         if (!list) return;
 
@@ -151,9 +156,12 @@ class MatchModal extends ModalBase {
 
         list.innerHTML = '';
         this.countGoals(goalscorers).forEach(([player, goals]) => {
-            const li     = document.createElement('li');
-            li.className = 'goalscorer-item';
-            li.innerHTML = `${'<i class="icon-futbol-solid"></i> '.repeat(goals)}${escapeHtml(player)}`;
+            const li      = document.createElement('li');
+            const profile = findPlayer(players, slug(player));
+            const text    = `${'<i class="icon-futbol-solid"></i> '.repeat(goals)}${escapeHtml(player)}`;
+            li.innerHTML  = profile
+                ? `<a class="goalscorer-item" href="${escapeHtml(playerLink(profile))}">${text}</a>`
+                : `<div class="goalscorer-item">${text}</div>`;
             list.appendChild(li);
         });
     }

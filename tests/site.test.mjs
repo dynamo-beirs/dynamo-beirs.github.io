@@ -218,3 +218,36 @@ test('on this day: matches of past years on the same date', async () => {
     const found   = findOnThisDay(matches, new Date(2027, 1, 8, 23, 30));
     assert.deepEqual(found.map(f => [f.match.dateTime.date, f.years]), [['08-02-2026', 1], ['08-02-2024', 3]]);
 });
+
+test('a returning visitor sees the newest data that is on the site', async t => {
+    const url    = 'https://docs.google.com/pub?gid=1&output=csv';
+    const store  = new Map();
+    const before = globalThis.fetch;
+    globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
+    t.after(() => { globalThis.fetch = before; delete globalThis.localStorage; });
+
+    let visits = 0;
+    const visit = async ({ snapshot, google, hoursLater = 0 }) => {
+        for (const [key, value] of store) {
+            const entry = JSON.parse(value);
+            store.set(key, JSON.stringify({ ...entry, timestamp: entry.timestamp - hoursLater * 3600 * 1000 }));
+        }
+        globalThis.fetch = async u => {
+            const text = String(u).includes('/data/') ? snapshot : google;
+            if (text === 'never') return new Promise(() => {});
+            if (text === null) throw new Error('offline');
+            return new Response(text);
+        };
+        const { fetchCsvCached } = await import(`../js/services/fetch-csv.js?visit=${++visits}`);   // a new page
+        const shown = await fetchCsvCached(url);
+        await new Promise(resolve => setTimeout(resolve, 20));   // the check with Google
+        return shown;
+    };
+
+    assert.equal(await visit({ snapshot: 'old', google: 'old' }), 'old', 'first visit');
+    assert.equal(await visit({ snapshot: 'new', google: 'new', hoursLater: 2 }), 'new', 'snapshot renewed since');
+    assert.equal(await visit({ snapshot: 'new', google: 'newest', hoursLater: 2 }), 'new', 'snapshot not renewed yet');
+    assert.equal(await visit({ snapshot: 'new', google: 'newest', hoursLater: 2 }), 'newest', 'never back to an older snapshot');
+    assert.equal(await visit({ snapshot: null, google: null, hoursLater: 2 }), 'newest', 'offline');
+    assert.equal(await visit({ snapshot: 'never', google: null, hoursLater: 2 }), 'newest', 'slow connection');
+});

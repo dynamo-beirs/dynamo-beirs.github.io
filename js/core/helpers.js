@@ -201,8 +201,9 @@ export function scoringRecord(matches, name) {
     return { matches: scored, favourites: Object.keys(against).filter(opponent => against[opponent] === most), most };
 }
 
+/** "D'HAENE" -> "D'Haene", also with accents: "JÜRGEN" -> "Jürgen" */
 export function formatName(name) {
-    return name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    return name.toLowerCase().replace(/(^|[^\p{L}\p{M}])\p{L}/gu, start => start.toUpperCase());
 }
 
 // Score is stored as dynamo-opponent (home) or opponent-dynamo (away).

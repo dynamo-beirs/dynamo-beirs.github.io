@@ -119,7 +119,7 @@ const RESULT_WAIT_DAYS = 14;
 /**
  * The matches of a season sheet, oldest first (also used by scripts/agenda.mjs):
  *   upcoming  still to play, or being played now
- *   past      with a score
+ *   past      with a result and a score
  *   recent    past, plus the matches that are over but have no score in the sheet yet
  *   all       everything
  */
@@ -142,7 +142,10 @@ export function readCurrentSeason(rows, now = Date.now()) {
 
         match.sponsor = hasSponsor ? { name: sponsorName, logo: sponsorLogo, url: sponsorUrl } : null;
 
-        if (PLAYED_RESULTS.has(result)) {
+        const isResult = PLAYED_RESULTS.has(result);
+        const hasScore = ['goalsFor', 'goalsAgainst'].every(key => !isNaN(parseInt(cell(key), 10)));
+
+        if (isResult && hasScore) {
             match.score       = matchScore(cell('goalsFor'), cell('goalsAgainst'), match.isHome);
             match.result      = result;
             match.goalscorers = parseGoalscorers(cell('goalscorers'));
@@ -151,7 +154,7 @@ export function readCurrentSeason(rows, now = Date.now()) {
         } else {
             // Any other text ("Afgelast", "Uitgesteld") is not a result: show it instead of
             // the kick-off time. The countdown skips a match without a valid time.
-            if (result) match.dateTime.time = result.charAt(0).toUpperCase() + result.slice(1);
+            if (result && !isResult) match.dateTime.time = result.charAt(0).toUpperCase() + result.slice(1);
 
             const dayIsOver = /\d{4}/.test(date) && parseDate(date) < startOfToday;
             const kickoff   = kickoffTime(match.dateTime);   // NaN: cancelled or no clear time
@@ -342,7 +345,7 @@ export function readCurrentPlayers(rows) {
 
     return readSeasonPlayers(rows, layout, row => {
         const flag = NATIONALITY_MAP[row[cols.nationality]?.toUpperCase()]
-            || { name: 'Onbekend', flagSrc: '../img/icons/flags/belgium.svg' };
+            || { name: '', flagSrc: null };   // no flag is better than a wrong one
         return {
             nationality:     flag.name,
             flagSrc:         flag.flagSrc,

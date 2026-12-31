@@ -71,8 +71,14 @@ test('a match stays on the site until its score is known', async () => {
     assert.deepEqual(at(15, 21, 15), [0, 3, 4]);  // over: waiting for the score
     assert.deepEqual(at(29, 10), [0, 3, 4]);
     assert.deepEqual(at(30, 10), [0, 3, 3]);      // two weeks later: given up
+    assert.deepEqual(at(15, 21, 15, 'Winst'), [0, 3, 4]);  // result without a score: still waiting
     assert.deepEqual(at(15, 22, 0, 'Afgelast'), [1, 3, 3]);
     assert.deepEqual(at(16, 10, 0, 'Afgelast'), [0, 3, 3]);
+});
+
+test('names keep their accents', async () => {
+    const { formatName } = await import('../js/core/helpers.js');
+    assert.deepEqual(['JÜRGEN PEETERS', 'ÉMILE D\'HAENE', 'JAN-PIET DE TEST'].map(formatName), ['Jürgen Peeters', 'Émile D\'Haene', 'Jan-Piet De Test']);
 });
 
 test('calendar', async () => {

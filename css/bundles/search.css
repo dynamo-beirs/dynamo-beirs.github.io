@@ -2128,6 +2128,7 @@ body.modal-open {
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
+    transition: opacity var(--dur-base) var(--ease-ui);   /* visible at once: only then the window can get the focus */
 }
 
 /* Modal Content Container */
@@ -2618,6 +2619,8 @@ body.modal-open {
     text-align: center;
 }
 
+.date-box p { white-space: nowrap; }
+
 /* Picture of the Match */
 .match-image { margin-top: var(--modal-pad); }
 
@@ -2741,6 +2744,11 @@ body.modal-open {
     }
 }
 
+/* Date and stadium below each other when they do not fit on one line */
+@media (max-width: 560px) {
+    .modal-details { flex-direction: column; }
+}
+
 /* Responsive: Mobile */
 @media (max-width: 480px) {
     .match-title-container::after {
@@ -2766,10 +2774,6 @@ body.modal-open {
     .goalscorers-section h3::after,
     .modal-sponsor-container h3::after {
         width: 25px;
-    }
-
-    .modal-details {
-        flex-direction: column;
     }
 
     .date-time-container {

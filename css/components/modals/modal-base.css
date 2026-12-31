@@ -28,6 +28,7 @@ body.modal-open {
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
+    transition: opacity var(--dur-base) var(--ease-ui);   /* visible at once: only then the window can get the focus */
 }
 
 /* Modal Content Container */

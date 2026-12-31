@@ -129,7 +129,7 @@ function renderPlayerCards(players) {
                 <div class="player-name">${escapeHtml(player.name)}</div>
                 <div class="player-position">${POSITION_LABEL_MAP[player.position]}</div>
                 <div class="player-nationality">
-                    <img src="${player.flagSrc}" alt="Vlag ${player.nationality}" class="flag-icon">
+                    ${player.flagSrc ? `<img src="${player.flagSrc}" alt="Vlag ${player.nationality}" class="flag-icon">` : ''}
                 </div>
             </div>
         `;

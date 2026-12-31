@@ -11,8 +11,9 @@
 import { makeButton } from '../core/a11y.js';
 import { animateOnScroll, animatePlayerCards } from '../core/animations.js';
 import { escapeHtml, POSITION_LABEL_MAP } from '../core/helpers.js';
-import { findPlayer, sharedKey, showNotice } from '../core/share.js';
-import { fetchAllTimePlayers, fetchSeasonPlayers, fetchBirthdayNames } from '../services/data-service.js';
+import { linkedPlayer } from '../components/modals/linked-window.js';
+import { sharedKey, showNotice } from '../core/share.js';
+import { fetchSeasonPlayers, fetchBirthdayNames } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
 
 /* Animation Elements Registry */
@@ -56,19 +57,13 @@ async function openSharedPlayer() {
     if (!key || globalPlayers.length === 0) return;   // nothing loaded: the error is already on the page
 
     try {
-        const player = findPlayer(globalPlayers, key) ?? await findFormerPlayer(key);
+        const player = await linkedPlayer(key);
         if (player) window.playerModal?.show(player);
         else        showNotice('Deze speler is niet gevonden');
     } catch (error) {
         console.error('Error loading the all-time players:', error);
         showNotice('Deze speler kon niet worden geladen');
     }
-}
-
-/** A player of a past season, from the all-time list. */
-async function findFormerPlayer(key) {
-    const player = findPlayer(await fetchAllTimePlayers(), key);
-    return player && { name: player.name, position: player.position, gamesTotal: player.matches, goalsTotal: player.goals, isFormer: true };
 }
 
 /* Data Loading */

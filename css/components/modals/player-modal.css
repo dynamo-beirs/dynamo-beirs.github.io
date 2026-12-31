@@ -7,7 +7,7 @@
 .modal-content.attacker   { --modal-theme: var(--dynamo-red); }
 
 /* Modal Content Base */
-.modal-content {
+:where(#playerModal) .modal-content {
     max-width: 500px;
     border: 3px solid var(--modal-theme);
 }

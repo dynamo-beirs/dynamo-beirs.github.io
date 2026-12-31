@@ -154,6 +154,17 @@ test('shared links find their match and player', async () => {
     assert.equal(findPlayer([{ name: 'Jan Tést' }], 'jan-test').name, 'Jan Tést');
 });
 
+test('links to a match or player on this site open a window', async t => {
+    const { sharedTarget } = await import('../js/core/share.js');
+    window.location = new URL('https://dynamo-beirs.github.io/');
+    t.after(() => { delete window.location; });
+
+    assert.deepEqual(sharedTarget('/html/players.html?speler=jan-test'), { type: 'speler', key: 'jan-test' });
+    assert.deepEqual(sharedTarget('/html/matches.html?wedstrijd=2026-06-09-thuis-fam-maes'), { type: 'wedstrijd', key: '2026-06-09-thuis-fam-maes' });
+    assert.equal(sharedTarget('/html/players.html'), null);
+    assert.equal(sharedTarget('https://example.com/?speler=jan-test'), null);
+});
+
 test('head to head counts every match against one opponent', async () => {
     const { headToHead } = await import('../js/core/helpers.js');
     const match = (opponent, isHome, score, result) => ({ title: isHome ? `Dynamo Beirs vs ${opponent}` : `${opponent} vs Dynamo Beirs`, isHome, score, result });

@@ -5,12 +5,40 @@
  * Provides loading, shared open/close animations, event binding, and cleanup logic.
  *
  * An open modal is a step in the browser history, so the back button (or the back gesture
- * on a phone) closes it instead of leaving the page.
+ * on a phone) closes it instead of leaving the page. A link in a window opens the next window on the
+ * same page; back then returns to the previous window, and the close button closes them all.
  */
 
-import { forgetSharedKey, share, showNotice } from '../../core/share.js';
+import { forgetSharedKey, share, sharedTarget, showNotice, withoutSharedKey } from '../../core/share.js';
+import { loadLinked } from './linked-window.js';
 
-let openModal = null;
+const windows   = [];     // the windows behind each other: { modal, data, originEl, scrollTop, isWhole, link }
+let openWindow  = null;   // the one on the screen
+let lastRequest = 0;      // goes up with everything that opens or closes, so that a slow one can tell it is too late
+
+const historyDepth = () => history.state?.modal || 0;
+
+function rememberPosition() {
+    if (openWindow) openWindow.scrollTop = openWindow.modal.modal.querySelector('.modal-content').scrollTop;
+}
+
+function closeOpenWindow() {
+    lastRequest++;
+    rememberPosition();
+    const { modal } = openWindow ?? {};
+    openWindow = null;
+    modal?._animateClose();
+}
+
+/* A reload with an open window: the window is gone, so go back to the step before it. Otherwise the
+   back button would do nothing the first time. */
+let isRewinding = historyDepth() > 0;
+const rewound   = isRewinding && new Promise(done => {
+    const finish = () => { isRewinding = false; done(); };
+    window.addEventListener('popstate', () => setTimeout(finish), { once: true });
+    setTimeout(finish, 1000);
+    history.go(-historyDepth());
+});
 
 const LIST_SHOWN = 5;     // lines of a list before "Toon alle"
 const EXTRA_WAIT = 250;   // ms a window waits for its extra data, so that it does not grow while it opens
@@ -45,8 +73,12 @@ export class ModalBase {
     }
 
     async _load() {
-        const placeholder = document.getElementById(`${this.name}-modal-placeholder`);
-        if (!placeholder) return;
+        let placeholder = document.getElementById(`${this.name}-modal-placeholder`);
+        if (!placeholder) {   // a page that only needs this window for a link
+            placeholder    = document.createElement('div');
+            placeholder.id = `${this.name}-modal-placeholder`;
+            document.body.appendChild(placeholder);
+        }
 
         try {
             const response = await fetch(`/html/components/modals/${this.name}-modal.html`);
@@ -69,32 +101,70 @@ export class ModalBase {
     async _loadExtra() { return null; }
     _fillExtra() {}
 
+    /** Opens the window: on top of the page, or in place of the window that is open (back returns to that one). */
     async show(data = {}, originEl = null) {
-        if (!this.isInitialized) await this.init();
-        if (!this.isInitialized) { showNotice('Het venster kon niet worden geladen. Probeer het opnieuw.'); return; }
+        await rewound;
+        const depth = openWindow ? historyDepth() + 1 : historyDepth() || 1;
+        const entry = { modal: this, data, originEl: openWindow ? openWindow.originEl : originEl, scrollTop: 0, isWhole: false, link: null };
+        if (!await this._display(entry, openWindow ? null : originEl)) return;
 
-        this.current  = data;
+        windows.length    = depth - 1;
+        windows[depth - 1] = entry;
+        if (depth !== historyDepth()) history.pushState({ modal: depth }, '', depth > 1 ? withoutSharedKey() : undefined);
+    }
+
+    /** Puts an entry of `windows` on the screen. False when something else was opened or closed in the meantime. */
+    async _display(entry, fromEl = null) {
+        const thisRequest = ++lastRequest;
+        const { data }    = entry;
+        if (!this.isInitialized) await this.init();
+        if (!this.isInitialized) { showNotice('Het venster kon niet worden geladen. Probeer het opnieuw.'); return false; }
+
         const loading = this._loadExtra().catch(error => {
             console.warn(`Part of the ${this.name} modal could not be loaded:`, error);
             return null;
         });
         const extra = await Promise.race([loading, new Promise(done => setTimeout(done, EXTRA_WAIT))]) ?? null;
-        if (this.current !== data) return;   // something else was clicked in the meantime
+        if (thisRequest !== lastRequest) return false;
 
+        rememberPosition();
+        const previous = openWindow?.modal;
+        this.current   = data;
         this._fill(data);
         this._fillExtra(data, extra);
-        this._animateOpen(originEl);
+        if (previous && previous !== this) previous._replaceBy(this);
+        this._animateOpen(fromEl);
+        this.originEl = entry.originEl;   // closing goes back to where the first window came from
+        this._restorePosition(entry);
+        openWindow = entry;
         if (!extra) loading.then(late => { if (late && this.current === data) this._fillExtra(data, late); });
-
-        openModal = this;
-        if (!history.state?.modal) history.pushState({ modal: true }, '');   // already there after a reload
+        return true;
     }
 
+    /** Closes the window, and the ones before it that the back button would return to. */
     close() {
         if (!this.modal?.classList.contains('show')) return;
-        this._animateClose();
-        if (history.state?.modal) history.back();   // popstate below does the rest
+        closeOpenWindow();
+        if (historyDepth()) history.go(-historyDepth());   // popstate below does the rest
         else forgetSharedKey();
+    }
+
+    /** Another window takes over at once: the dark background stays as it is. */
+    _replaceBy(next) {
+        [this.modal, next.modal].forEach(modal => { modal.style.transition = 'none'; });
+        this._clearAnimations();
+        this.modal.classList.remove('show');
+        next.modal.classList.add('show');
+        next.modal.getBoundingClientRect();   // apply it before the transitions are back
+        [this.modal, next.modal].forEach(modal => { modal.style.transition = ''; });
+    }
+
+    /** Back in a window: where the visitor was, with the focus on the link that was followed. */
+    _restorePosition({ scrollTop, isWhole, link }) {
+        if (isWhole) this.modal.querySelectorAll('.modal-list-more').forEach(button => this._showWholeList(button));
+        const followed = link && [...this.modal.querySelectorAll('a[href]')].find(a => a.href === link);
+        followed?.focus({ preventScroll: true });
+        this.modal.querySelector('.modal-content').scrollTop = scrollTop;
     }
 
     /* Lists in a window: the first ones, and a button for the rest */
@@ -130,7 +200,10 @@ export class ModalBase {
         content.setAttribute('aria-modal', 'true');
 
         this.modal.addEventListener('click', (e) => {
-            if (e.target.matches('.modal-list-more')) this._showWholeList(e.target);
+            if (e.target.matches('.modal-list-more')) {
+                openWindow.isWhole = true;
+                this._showWholeList(e.target);
+            }
             if (e.target === e.currentTarget) this.close();
         });
 
@@ -247,7 +320,7 @@ export class ModalBase {
         );
 
         anim.onfinish = () => {
-            document.body.classList.remove('modal-open');
+            if (!openWindow) document.body.classList.remove('modal-open');
             this._clearAnimations();
             this.originEl = null;
         };
@@ -262,9 +335,33 @@ export class ModalBase {
     }
 }
 
+/* Back and forward: every open window is a step, history.state.modal says which one of `windows` */
+
 window.addEventListener('popstate', () => {
-    if (history.state?.modal) return;   // forward button: the modal stays closed
-    openModal?._animateClose();         // does nothing when it is closed already
-    openModal = null;
-    forgetSharedKey();                  // a reload must not open the modal again
+    if (isRewinding) return;
+    const entry = windows[historyDepth() - 1];
+    if (entry) { entry.modal._display(entry); return; }
+    closeOpenWindow();
+    forgetSharedKey();   // a reload must not open the modal again
+});
+
+/* Links to a match or player open here, on top of the page, instead of on another page */
+
+document.addEventListener('click', async event => {
+    const link   = event.target.closest?.('a[href]');
+    const target = link && !link.target && sharedTarget(link.href);
+    if (!target || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+
+    const thisRequest = ++lastRequest;
+    if (openWindow) openWindow.link = link.href;
+    try {
+        const { data, modal } = await loadLinked(target);
+        if (thisRequest !== lastRequest) return;   // something else was clicked in the meantime
+        if (data) modal.show(data, link);
+        else      showNotice(target.type === 'wedstrijd' ? 'Deze wedstrijd is niet gevonden' : 'Deze speler is niet gevonden');
+    } catch (error) {
+        console.error('Could not open the link on this page:', error);
+        if (thisRequest === lastRequest) window.location.href = link.href;
+    }
 });

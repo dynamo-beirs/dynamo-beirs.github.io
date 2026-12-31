@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 import { cellName, checkSheets, looksSame } from '../scripts/check-sheets.mjs';
+import { runSnapshot } from '../scripts/snapshot.mjs';
 import { NOW, OPTIONS, sheets } from './fixture.mjs';
 
 const check = (edit, options = {}) => checkSheets(sheets(edit), { ...OPTIONS, ...options });
@@ -100,6 +104,25 @@ test('unreadable sheet', () => {
     const texts = sheets();
     delete texts.searchAll;
     assert.match(checkSheets(texts, OPTIONS)[0].text, /nog gepubliceerd/);
+});
+
+test('unpublished sheet with an old copy', () => {
+    const findings = check(() => {}, { unpublished: ['searchAll'] });
+    assert.deepEqual(findings.map(f => f.sheet), ['WEDSTRIJDEN']);
+    assert.match(findings[0].text, /niet meer bereikbaar/);
+});
+
+test('snapshot tells a tab that is gone from Google being down for a moment', async t => {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snapshot-'));
+    t.after(() => fs.rmSync(dataDir, { recursive: true }));
+    const urls    = Object.fromEntries(['good', 'gone', 'busy', 'hiccup'].map((key, i) => [key, `https://example.com/?gid=${i}`]));
+    const answers = { 0: [200], 1: [400, 400], 2: [500, 500], 3: [400, 200] };
+    fs.writeFileSync(path.join(dataDir, 'gid-1.csv'), 'old');
+
+    const result = await runSnapshot({ urls, dataDir, log() {}, fetchImpl: async url => new Response('a,b', { status: answers[new URL(url).searchParams.get('gid')].shift() }) });
+    assert.deepEqual(result.failed, ['gone', 'busy']);
+    assert.deepEqual(result.unpublished, ['gone']);
+    assert.equal(fs.readFileSync(path.join(dataDir, 'gid-1.csv'), 'utf8'), 'old');
 });
 
 test('a match without a result is reported after two days, not before', () => {

@@ -12,7 +12,8 @@
  * Files are only rewritten when the content really changed (line endings and trailing
  * whitespace are ignored), so unchanged sheets, such as past seasons, never cause a commit.
  * Birthdays are left out: this repository is public and git keeps every version.
- * A failed or invalid download keeps the existing file. Run by .github/workflows/snapshot.yml.
+ * A failed or invalid download keeps the existing file. The sheets that Google says are gone are written
+ * to a file with --unpublished <file>, so that check-sheets.mjs reports them. Run by .github/workflows/snapshot.yml.
  */
 
 import fs from 'node:fs';
@@ -38,9 +39,12 @@ export const normalise = text => text.replace(/\r\n/g, '\n').trim();
 
 export const looksLikeHtml = text => /^\s*<(!doctype|html)/i.test(text);
 
+/** Google's answers for a tab that is no longer published. Anything else (busy, down, slow) can pass by itself. */
+const GONE = new Set([400, 401, 403, 404, 410]);
+
 async function download(url, fetchImpl) {
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(30_000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { isGone: GONE.has(res.status) });
     const text = await res.text();
     if (!text.trim()) throw new Error('empty response');
     if (looksLikeHtml(text)) throw new Error('HTML instead of CSV');
@@ -49,19 +53,31 @@ async function download(url, fetchImpl) {
 
 /* Main routine */
 
-export async function runSnapshot({ urls, dataDir = DATA_DIR, fetchImpl = fetch, log = console.log, retries = 1 }) {
+export async function runSnapshot({ urls, dataDir = DATA_DIR, fetchImpl = fetch, log = console.log, retryDelay = 0 }) {
     fs.mkdirSync(dataDir, { recursive: true });
-    const result = { changed: [], unchanged: [], failed: [] };
+    const result = { changed: [], unchanged: [], failed: [], unpublished: [] };
+
+    // What fails gets a second chance after all the others, a while later
+    const texts = new Map(), errors = new Map();
+    const downloadAll = async keys => {
+        for (const key of keys) {
+            try { texts.set(key, await download(urls[key], fetchImpl)); } catch (error) { errors.set(key, error); }
+        }
+        return keys.filter(key => !texts.has(key));
+    };
+    const missed = await downloadAll(Object.keys(urls));
+    if (missed.length) {
+        await new Promise(resolve => setTimeout(resolve, retryDelay));
+        await downloadAll(missed);
+    }
 
     for (const [key, url] of Object.entries(urls)) {
         const file = path.join(dataDir, snapshotFile(url));
-        let text, lastError;
-        for (let attempt = 0; attempt <= retries && text === undefined; attempt++) {
-            try { text = await download(url, fetchImpl); } catch (error) { lastError = error; }
-        }
+        const text = texts.get(key);
         if (text === undefined) {
-            log(`FAILED   ${key}: ${lastError.message} (kept the existing file)`);
+            log(`FAILED   ${key}: ${errors.get(key).message} (kept the existing file)`);
             result.failed.push(key);
+            if (errors.get(key).isGone) result.unpublished.push(key);
             continue;
         }
         const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
@@ -97,7 +113,9 @@ export async function runSnapshot({ urls, dataDir = DATA_DIR, fetchImpl = fetch,
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const { SHEET_URLS } = await import(pathToFileURL(path.join(ROOT, 'js', 'services', 'data-service.js')).href);
-    const r = await runSnapshot({ urls: SHEET_URLS });
+    const r = await runSnapshot({ urls: SHEET_URLS, retryDelay: 60_000 });
+    const list = process.argv.indexOf('--unpublished');
+    if (list !== -1) fs.writeFileSync(process.argv[list + 1], JSON.stringify(r.unpublished));
     console.log(`${r.changed.length} changed, ${r.unchanged.length} unchanged, ${r.failed.length} failed`);
     // Only a total failure counts as a failed run (one sheet being unavailable must not hide the rest).
     if (r.failed.length === Object.keys(SHEET_URLS).length) process.exit(1);

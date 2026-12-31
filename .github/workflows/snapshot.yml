@@ -43,7 +43,7 @@ jobs:
           node-version: 24
 
       - name: Download the sheets
-        run: node scripts/snapshot.mjs
+        run: node scripts/snapshot.mjs --unpublished "$RUNNER_TEMP/unpublished.json"
 
       # A problem here must not stop the copy of the sheets: the previous calendar then stays
       - name: Update the calendar
@@ -77,17 +77,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
 
+      # Also when no sheet at all could be downloaded: then the whole file may be unpublished
       - name: Check the sheets for mistakes
         id: check
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
           set -o pipefail
-          node scripts/check-sheets.mjs --report "$RUNNER_TEMP/findings.json" | tee "$RUNNER_TEMP/findings.txt"
+          node scripts/check-sheets.mjs --unpublished "$RUNNER_TEMP/unpublished.json" --report "$RUNNER_TEMP/findings.json" | tee "$RUNNER_TEMP/findings.txt"
           { echo '```'; cat "$RUNNER_TEMP/findings.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       # Only when nothing changed since the previous run: someone may be filling in a match right now
       - name: Update the issue with the findings
-        if: steps.check.outcome == 'success' && steps.commit.outputs.pushed == 'false'
+        if: ${{ !cancelled() && steps.check.outcome == 'success' && steps.commit.outputs.pushed != 'true' }}
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}

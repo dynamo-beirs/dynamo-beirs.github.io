@@ -6,7 +6,7 @@
  */
 
 import { makeButton, matchLabel } from '../core/a11y.js';
-import { resultToIcon } from '../core/helpers.js';
+import { resultToClass, resultToIcon } from '../core/helpers.js';
 
 export function renderForm(formMatches) {
     const formResults = document.getElementById('form-results');
@@ -16,9 +16,8 @@ export function renderForm(formMatches) {
 
     // formMatches should be an array of full match objects
     formMatches.forEach(match => {
-        const span     = document.createElement('span');
-        const result   = match.result; // 'winst', 'gelijk', or 'verlies'
-        const cls      = result === 'winst' ? 'win' : result === 'gelijk' ? 'draw' : 'loss';
+        const span      = document.createElement('span');
+        const cls       = resultToClass(match.result);
         const iconClass = resultToIcon(cls);
 
         span.className = `form-result ${cls}`;

@@ -7,12 +7,12 @@
 
 /* Month Maps */
 
-export const MONTH_INDEX_MAP = {
+const MONTH_INDEX_MAP = {
     'jan': 0, 'feb': 1, 'mar': 2, 'mrt': 2, 'apr': 3, 'may': 4, 'mei': 4,
     'jun': 5, 'jul': 6, 'aug': 7, 'sep': 8, 'oct': 9, 'okt': 9, 'nov': 10, 'dec': 11
 };
 
-export const MONTH_EN_TO_NL = {
+const MONTH_EN_TO_NL = {
     'jan': 'jan', 'feb': 'feb', 'mar': 'mrt', 'apr': 'apr', 'may': 'mei', 'jun': 'jun',
     'jul': 'jul', 'aug': 'aug', 'sep': 'sep', 'oct': 'okt', 'nov': 'nov', 'dec': 'dec'
 };
@@ -39,6 +39,11 @@ export const POSITION_ICON_MAP = {
     'midfielder': '<i class="icon-person-running-solid"></i>',
     'attacker':   '<i class="icon-crosshairs-solid"></i>'
 };
+
+/* HTML Partials */
+
+/** URL of a file in html/ with the version from the import map, so it always fits the scripts of the page. */
+export const partialUrl = path => import.meta.resolve?.(path) ?? path;
 
 /* Result Helpers */
 

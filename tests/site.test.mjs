@@ -262,3 +262,32 @@ test('a returning visitor sees the newest data that is on the site', async t => 
     assert.equal(await visit({ snapshot: null, google: null, hoursLater: 2 }), 'newest', 'offline');
     assert.equal(await visit({ snapshot: 'never', google: null, hoursLater: 2 }), 'newest', 'slow connection');
 });
+
+test('all matches: one without a score only counts for its own link', async t => {
+    const before = globalThis.fetch;
+    t.after(() => { globalThis.fetch = before; });
+    const header = ['', 'Tegenstander', 'Datum', 'Tijd', 'Stadion', 'Home/Away', 'D +', 'D -', 'Doelpuntenmakers'];
+    const row    = (date, us, them) => ['', 'FC Test', date, '10:00', 'Veld', 'Uit', us, them, ''];
+    globalThis.fetch = async () => new Response(window.Papa.unparse([header, row('18-10-2025', '7', '1'), row('17-01-2026', '', '')]));
+
+    const { fetchAllMatches, fetchAllPastMatches } = await import('../js/services/data-service.js');
+    const { findMatch } = await import('../js/core/share.js');
+    assert.deepEqual((await fetchAllMatches()).map(m => m.score), ['1-7']);
+    const linked = findMatch(await fetchAllPastMatches(), '2026-01-17-uit-fc-test');
+    assert.deepEqual([linked.dateTime.date, linked.dateTime.time, linked.score], ['17-01-2026', 'Niet gespeeld', null]);
+});
+
+test('graphs leave out a season without matches', async t => {
+    const before = globalThis.fetch;
+    t.after(() => { globalThis.fetch = before; });
+    const { default: fs } = await import('node:fs');
+    const rows = window.Papa.parse(fs.readFileSync(new URL('../data/gid-39583142.csv', import.meta.url), 'utf8')).data;
+    const max  = rows.findIndex(r => r[1] === 'MAX');
+    rows.splice(max, 0, ['', "'98-'99", ...Array(8).fill('0'), '#DIV/0!', '#DIV/0!', '#DIV/0!', '0', '#N/A', '#N/A']);
+    globalThis.fetch = async () => new Response(window.Papa.unparse(rows));
+
+    const { fetchSeasonOverview } = await import('../js/services/data-service.js');
+    const labels = (await fetchSeasonOverview()).map(s => s.seasonLabel);
+    assert.ok(labels.includes("'25-'26"));
+    assert.ok(!labels.includes("'98-'99"));
+});

@@ -7,11 +7,11 @@
  */
 
 import { findMatch, findPlayer } from '../../core/share.js';
-import { fetchAllMatches, fetchAllTimePlayers, fetchCurrentSeasonMatches, fetchSeasonPlayers } from '../../services/data-service.js';
+import { fetchAllPastMatches, fetchAllTimePlayers, fetchCurrentSeasonMatches, fetchSeasonPlayers } from '../../services/data-service.js';
 
-/** The match, also one of a past season, or null. Only fails when neither list can be loaded. */
+/** The match, also one of a past season or one that was cancelled, or null. Only fails when neither list can be loaded. */
 export async function linkedMatch(key) {
-    const lists  = await Promise.allSettled([fetchCurrentSeasonMatches(), fetchAllMatches()]);
+    const lists  = await Promise.allSettled([fetchCurrentSeasonMatches(), fetchAllPastMatches()]);
     if (lists.every(list => list.status === 'rejected')) throw lists[0].reason;
     const [season, all] = lists.map(list => list.value);
     const match  = findMatch([...(season?.all ?? []), ...(all ?? [])], key);

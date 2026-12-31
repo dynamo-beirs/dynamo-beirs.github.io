@@ -168,8 +168,8 @@ export function readCurrentSeason(rows, now = Date.now()) {
     matches.recent.sort(byDate);
     matches.upcoming.sort(byDate);
 
-    // The first match decides the season of the whole sheet
-    matches.season = matches.all[0]?.season ?? null;
+    // The first match decides the season of the whole sheet; without any match it is the one in seasons.js
+    matches.season = matches.all[0]?.season ?? shortSeason(CURRENT_SEASON.season);
 
     return matches;
 }
@@ -289,7 +289,7 @@ export async function fetchSeasonRecords() {
     };
 }
 
-/** One entry per season, oldest first, for the graphs on the archive page. */
+/** One entry per season, oldest first, for the graphs on the archive page. A season without a match yet is left out. */
 export async function fetchSeasonOverview() {
     const { cols, labelCol, seasons } = locateSeasonOverview(parseCsvRows(await fetchCsvCached(SHEET_URLS.seasonRecords)));
     const round = value => parseFloat(toFloat(value).toFixed(2));
@@ -304,7 +304,7 @@ export async function fetchSeasonOverview() {
         totalTegen:  Math.abs(toInt(row[cols['D-']])),
         avgVoor:     round(row[cols['D+/M']]),
         avgTegen:    Math.abs(round(row[cols['D-/M']])),
-    }));
+    })).filter(season => season.matches > 0);
 }
 
 /* Players */
@@ -405,7 +405,15 @@ export function readAllTimePlayers(rows) {
 
 /* Search Matches */
 
-export async function fetchAllMatches() {
+/**
+ * Every match that was played, newest first.
+ * No numeric score = not played (postponed, cancelled, not filled in yet): counting it as a draw
+ * would distort the form and the statistics.
+ */
+export const fetchAllMatches = async () => (await fetchAllPastMatches()).filter(match => match.score);
+
+/** The same, with the matches that were not played: { score: null, result: null } and no time. */
+export async function fetchAllPastMatches() {
     const csvText = await fetchCsvCached(SHEET_URLS.searchAll);
     const rows    = parseCsvRows(csvText);
     const matches = [];
@@ -439,20 +447,17 @@ export async function fetchAllMatches() {
 
         const isHome = homeAwayRaw?.toLowerCase() === 'thuis';
         const s = parseInt(goalsScored), c = parseInt(goalsConceded);
-
-        // No numeric score = not played (postponed, cancelled, not filled in yet).
-        // Counting it as a draw would distort the form and the statistics.
-        if (isNaN(s) || isNaN(c)) continue;
+        const isPlayed = !isNaN(s) && !isNaN(c);
 
         matches.push({
             title:        matchTitle(opponent, isHome),
             opponent,
-            dateTime: { date: dateRaw, time: time || '??:??', displayDate },
+            dateTime: { date: dateRaw, time: isPlayed ? time || '??:??' : 'Niet gespeeld', displayDate },
             season,
             stadium:      stadium || 'Onbekend stadion',
             isHome,
-            score:        matchScore(goalsScored, goalsConceded, isHome),
-            result:       scoreResult(s, c),
+            score:        isPlayed ? matchScore(goalsScored, goalsConceded, isHome) : null,
+            result:       isPlayed ? scoreResult(s, c) : null,
             goalscorers:  parseGoalscorers(goalscorersRaw)
         });
     }

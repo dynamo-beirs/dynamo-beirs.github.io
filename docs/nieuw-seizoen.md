@@ -45,7 +45,7 @@ Tijdens het seizoen vullen deze tabbladen zichzelf aan vanuit de SZN-tabbladen. 
 | **ALL TIME STAT** | Nakijken dat het nieuwe seizoen meetelt | De all-timecijfers van de ploeg blijven stilstaan |
 | **HOME** | De verwijzingen naar het nieuwe seizoen aanpassen | Niets op de site: dit tabblad is alleen voor jezelf |
 
-Test het meteen: zet in `SZN '27-'28` even één verzonnen uitslag met een doelpuntenmaker en een vinkje. Verandert het totaal in STAT, VGL, ALL TIME en ALL TIME STAT mee, en staat de uitslag op WEDSTRIJDEN? Haal de proef daarna weer weg.
+Test het meteen: zet in `SZN '27-'28` even één verzonnen uitslag met een doelpuntenmaker en een vinkje. Verandert het totaal in STAT, VGL, ALL TIME en ALL TIME STAT mee, en staat de uitslag op WEDSTRIJDEN? Haal de proef daarna meteen weer weg: zolang ze erin staat, kan ze meetellen in de all-timecijfers op de site.
 
 Titels in de sheets niet hernoemen (DATUM, TIJD, STADION, DOELPUNTEN VOOR ...): de site zoekt daarop. Rijen en kolommen toevoegen mag.
 

@@ -43,7 +43,7 @@ class PlayerModal extends ModalBase {
         const {
             name            = 'Onbekende speler',
             position        = '',
-            flagSrc         = '../img/icons/flags/belgium.svg',
+            flagSrc         = null,
             gamesThisSeason = 0,
             gamesTotal      = 0,
             goalsThisSeason = 0,
@@ -59,7 +59,7 @@ class PlayerModal extends ModalBase {
             modalContent.classList.add(position.toLowerCase());
             this.renderContent(name, position, flagSrc, gamesThisSeason, gamesTotal, goalsThisSeason, goalsTotal);
             modalContent.querySelector('.season-stats-section').style.display = isFormer ? 'none' : '';
-            modalContent.querySelector('#nationalityFlag').style.display      = isFormer ? 'none' : '';
+            modalContent.querySelector('#nationalityFlag').style.display      = flagSrc ? '' : 'none';
             modalContent.scrollTop = 0;
         }
     }
@@ -74,7 +74,7 @@ class PlayerModal extends ModalBase {
         if (positionEl) positionEl.textContent = POSITION_LABEL_MAP[position.toLowerCase()] || position;
 
         const flagEl = this.modal.querySelector('#nationalityFlag');
-        if (flagEl) {
+        if (flagEl && flagSrc) {
             flagEl.src = flagSrc;
             flagEl.alt = 'Vlag';
         }

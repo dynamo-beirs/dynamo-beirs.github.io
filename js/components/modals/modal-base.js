@@ -9,6 +9,7 @@
  * same page; back then returns to the previous window, and the close button closes them all.
  */
 
+import { partialUrl } from '../../core/helpers.js';
 import { forgetSharedKey, share, sharedTarget, showNotice, withoutSharedKey } from '../../core/share.js';
 import { loadLinked } from './linked-window.js';
 
@@ -81,7 +82,7 @@ export class ModalBase {
         }
 
         try {
-            const response = await fetch(`/html/components/modals/${this.name}-modal.html`);
+            const response = await fetch(partialUrl(`/html/components/modals/${this.name}-modal.html`));
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             placeholder.innerHTML = await response.text();
 

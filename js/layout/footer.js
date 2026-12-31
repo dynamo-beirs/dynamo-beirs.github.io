@@ -5,6 +5,8 @@
  * Falls back to a static footer if the external file cannot be loaded.
  */
 
+import { partialUrl } from '../core/helpers.js';
+
 document.addEventListener('DOMContentLoaded', () => {
     initFooter();
 });
@@ -12,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
 /* Footer Loading */
 
 async function initFooter() {
-    const footerPath = '/html/layout/footer.html';
+    const footerPath = partialUrl('/html/layout/footer.html');
 
     try {
         const response = await fetch(footerPath);

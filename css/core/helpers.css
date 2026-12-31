@@ -123,9 +123,6 @@ section {
     padding: var(--section-pad) 0;
 }
 
-section.pt-0 { padding-top: 0; }
-section.pb-0 { padding-bottom: 0; }
-
 /* Centralized Hover Targets
    .has-links: a section with links in it. The links lift, not the section around them. */
 :is(

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 
@@ -296,4 +297,13 @@ test('graphs leave out a season without matches', async t => {
     const labels = (await fetchSeasonOverview()).map(s => s.seasonLabel);
     assert.ok(labels.includes("'25-'26"));
     assert.ok(!labels.includes("'98-'99"));
+});
+
+test('html that a script fetches has a version in every page', () => {
+    for (const page of ['index.html', '404.html', 'html/players.html']) {
+        const { imports } = JSON.parse(fs.readFileSync(page, 'utf8').match(/<script type="importmap">(.+?)<\/script>/)[1]);
+        for (const file of ['layout/footer', 'components/modals/match-modal', 'components/modals/player-modal', 'components/modals/stat-modal']) {
+            assert.match(imports[`/html/${file}.html`] ?? '', /\.html\?v=[0-9a-f]{8}$/, `${page}: ${file}`);
+        }
+    }
 });

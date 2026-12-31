@@ -186,7 +186,6 @@
     --dur-base:   0.22s;
     --dur-slow:   0.50s;
     --dur-loader: 1s;
-    --dur-ticker: 30s;
 
     /* Easing */
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -679,9 +678,6 @@ input, button, textarea, select {
 section {
     padding: var(--section-pad) 0;
 }
-
-section.pt-0 { padding-top: 0; }
-section.pb-0 { padding-bottom: 0; }
 
 /* Centralized Hover Targets
    .has-links: a section with links in it. The links lift, not the section around them. */
@@ -3120,7 +3116,6 @@ body.modal-open {
 /* Page Theme Variables */
 body {
     --primary-theme-color: var(--team-color);
-    --primary-theme-hover: var(--team-bg);
     --underline-color: var(--season-bg);
     --dropdown-border-color: var(--underline-color);
 }
@@ -3128,7 +3123,6 @@ body {
 body.player-season,
 body.player-alltime {
     --primary-theme-color: var(--player-color);
-    --primary-theme-hover: var(--player-bg);
 }
 
 body.team-alltime,

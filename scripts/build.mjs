@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/build.mjs — tiny build step (no dependencies, Node 18+)
+ * scripts/build.mjs — tiny build step (no dependencies, Node 22+)
  *
  *   node scripts/build.mjs            build css/bundles/*.css from scripts/css-bundles.json
  *                                     and inline the header partial into every page
@@ -22,6 +22,7 @@
  * Cache busting: GitHub Pages lets browsers keep files for 10 minutes, so right after a deploy a
  * visitor could mix old and new modules ("does not provide an export named ..."). Every page
  * therefore gets an import map plus ?v=<content hash> on its module, modulepreload and bundle URLs.
+ * The import map also has the html files that a script fetches (partialUrl in js/core/helpers.js).
  *
  * The header (html/layout/header.html) is inlined between
  *   <!-- partial:header --> ... <!-- /partial:header -->
@@ -168,6 +169,9 @@ const MODULES = fs.readdirSync(path.join(ROOT, 'js'), { recursive: true })
     .filter(f => f.endsWith('.js') && !f.startsWith('js/vendor/'))   // vendor = classic scripts
     .sort();
 
+/** Html files that a script fetches. The header is not one of them: it stands in the page itself. */
+const FETCHED_HTML = ['html/layout/footer.html', ...fs.readdirSync(path.join(ROOT, 'html/components/modals')).sort().map(f => `html/components/modals/${f}`)];
+
 const versioned = rel => `${SITE_BASE}${rel}?v=${hashOf(rel)}`;
 
 function applyVersions(html, page) {
@@ -179,7 +183,7 @@ function applyVersions(html, page) {
     // The import map must come before the first module script or modulepreload.
     const first = html.match(/^[ \t]*<(?:link rel="modulepreload"|script type="module")/m);
     if (!first) return html;
-    const imports = Object.fromEntries(MODULES.map(rel => [`${SITE_BASE}${rel}`, versioned(rel)]));
+    const imports = Object.fromEntries([...MODULES, ...FETCHED_HTML].map(rel => [`${SITE_BASE}${rel}`, versioned(rel)]));
     const block = `    <!-- build:importmap -->\n    <script type="importmap">${JSON.stringify({ imports })}</script>\n    <!-- /build:importmap -->\n`;
     return html.slice(0, first.index) + block + html.slice(first.index);
 }

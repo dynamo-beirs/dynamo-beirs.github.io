@@ -31,7 +31,6 @@
     z-index: 101;
 }
 
-.season-picker.reveal,
 .season-picker.animate-in {
     opacity: 1;
     visibility: visible;

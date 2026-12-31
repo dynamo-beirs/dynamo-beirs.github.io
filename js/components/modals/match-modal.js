@@ -45,9 +45,7 @@ class MatchModal extends ModalBase {
             url:  matchLink(matchData)
         };
 
-        const resultClass = !isUpcoming && result
-            ? (result === 'winst' ? 'win' : result === 'gelijk' ? 'draw' : 'loss')
-            : '';
+        const resultClass = !isUpcoming && result ? resultToClass(result) : '';
 
         this.modal.classList.remove('win', 'draw', 'loss');
         if (resultClass) this.modal.classList.add(resultClass);

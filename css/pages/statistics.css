@@ -15,7 +15,6 @@
 /* Page Theme Variables */
 body {
     --primary-theme-color: var(--team-color);
-    --primary-theme-hover: var(--team-bg);
     --underline-color: var(--season-bg);
     --dropdown-border-color: var(--underline-color);
 }
@@ -23,7 +22,6 @@ body {
 body.player-season,
 body.player-alltime {
     --primary-theme-color: var(--player-color);
-    --primary-theme-hover: var(--player-bg);
 }
 
 body.team-alltime,

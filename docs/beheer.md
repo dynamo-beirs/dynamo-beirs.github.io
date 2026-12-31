@@ -39,6 +39,7 @@ Wordt een wedstrijd verplaatst? Pas DATUM en TIJD aan op het SZN-tabblad. De age
 | Wat je ziet | Wat je doet |
 |---|---|
 | Mail of issue **Controle van de sheets** | Er staat bij welke cel je nakijkt. Het issue sluit zichzelf als alles klopt. Klopt een punt toch? Sluit het issue zelf: het gaat pas weer open bij iets nieuws. |
+| In dat issue: **Dit tabblad is niet meer bereikbaar** | Bestaat het tabblad nog? Publiceer het dan opnieuw via Bestand > Delen > Publiceren op internet > Gepubliceerde content en instellingen. Ondertussen toont de site de laatste kopie. |
 | "... konden niet worden geladen" op de site | Kijk of de sheet nog gepubliceerd is en of er een titel hernoemd is (DATUM, TIJD, GEBEURTENIS ...). |
 | Nieuwe uitslag komt niet op de site | Voer Snapshot uit, zoals hierboven. |
 | Snapshot draait niet meer vanzelf | GitHub kan de planning stopzetten als er 60 dagen niets verandert, bijvoorbeeld in de zomer. Zet ze weer aan via Actions > Snapshot. |

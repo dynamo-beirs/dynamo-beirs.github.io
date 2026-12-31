@@ -8,6 +8,8 @@
  *   node scripts/check-sheets.mjs                    show the findings
  *   node scripts/check-sheets.mjs --report <file>    also write them as JSON for sheet-issue.mjs
  *
+ *   ... --unpublished <file>                         list of snapshot.mjs: tabs that Google no longer gives
+ *
  * The findings are in Dutch and point to a cell. They name no players: the report is public.
  */
 
@@ -415,9 +417,10 @@ function checkSpelling(seasons, key, what, add) {
 
 /**
  * texts: CSV text per key of SHEET_URLS (a missing sheet is reported).
+ * unpublished: keys of the sheets that Google no longer gives. Their text is an old copy.
  * Returns [{ sheet, text, cell }]; the text stays the same when rows move, the cell does not.
  */
-export function checkSheets(texts, { seasons: seasonList = SEASONS, seasonKeys = defaultSeasonKeys(), now = Date.now() } = {}) {
+export function checkSheets(texts, { seasons: seasonList = SEASONS, seasonKeys = defaultSeasonKeys(), now = Date.now(), unpublished = [] } = {}) {
     const findings = [];
     const seasons  = [];
 
@@ -425,6 +428,7 @@ export function checkSheets(texts, { seasons: seasonList = SEASONS, seasonKeys =
         const add = (text, cell = '') => findings.push({ sheet, text, cell });
         try {
             if (!texts[key]) return add('De sheet kon niet gelezen worden. Is het tabblad nog gepubliceerd?');
+            if (unpublished.includes(key)) add('Dit tabblad is niet meer bereikbaar. De site toont een oude kopie en nieuwe gegevens komen er niet meer op. Kijk na of het nog bestaat en nog gepubliceerd is');
             check(parseCsvRows(texts[key]), add);
         } catch (error) {
             const [, title] = error.message.match(/^Label "(.+)" not found/) ?? [];
@@ -473,7 +477,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         const file = path.join(ROOT, 'data', `gid-${new URL(url).searchParams.get('gid')}.csv`);
         if (fs.existsSync(file)) texts[key] = fs.readFileSync(file, 'utf8');
     }
-    const findings = checkSheets(texts);
+    const list     = process.argv.indexOf('--unpublished');
+    const hasList  = list !== -1 && fs.existsSync(process.argv[list + 1]);   // not when snapshot.mjs broke off
+    const findings = checkSheets(texts, { unpublished: hasList ? JSON.parse(fs.readFileSync(process.argv[list + 1], 'utf8')) : [] });
 
     console.log(findings.length ? `${findings.length} aandachtspunten in de sheets:` : 'Geen fouten gevonden in de sheets.');
     findings.forEach(f => console.log(`- ${f.sheet}: ${f.text}${f.cell ? ` (${f.cell})` : ''}`));

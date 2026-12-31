@@ -23,14 +23,14 @@ Je vult alleen het SZN-tabblad van dit seizoen in, in de kolom van de wedstrijd.
 
 Zolang de uitslag ontbreekt, toont de site "Uitslag volgt", hoogstens 14 dagen.
 
-Wordt een wedstrijd verplaatst? Pas DATUM en TIJD aan op het SZN-tabblad. De agenda en gedeelde links volgen vanzelf.
+Wordt een wedstrijd verplaatst? Pas DATUM en TIJD (zoals `09:30`) aan op het SZN-tabblad. De agenda en gedeelde links volgen vanzelf.
 
 ## Andere taken
 
 | Taak | Hoe |
 |---|---|
 | Matchbalsponsor | Op het SZN-tabblad: naam, LOGO URL en URL SPONSOR. Alle drie zijn nodig, anders toont de site hem niet. |
-| Gouden schoen | Op het SZN-tabblad de drie namen invullen. `?` zolang er niet gestemd is. |
+| Gouden schoen | Op het SZN-tabblad de drie namen invullen, geschreven zoals in de spelerslijst. `?` zolang er niet gestemd is. |
 | Verjaardag van een nieuwe speler | Eén keer invullen (dd/mm) in de kolom VERJAARDAG. Het script verplaatst hem 's nachts naar de privélijst. |
 | Nieuw seizoen | [Stappenplan](nieuw-seizoen.md) |
 

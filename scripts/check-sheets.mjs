@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 globalThis.window ??= {};
 window.Papa ??= createRequire(import.meta.url)('../js/vendor/papaparse.min.js');
 
-const { parseCsvRows, parseDDMMYYYY, SHEET_URLS, seasonSheetUrl } = await import('../js/services/data-service.js');
+const { NATIONALITY_MAP, parseCsvRows, parseDDMMYYYY, SHEET_URLS, seasonSheetUrl } = await import('../js/services/data-service.js');
 const { SEASONS, shortSeason } = await import('../js/services/seasons.js');
 const { locateAllTimePlayers, locateHeader, locateSeasonBlock, locateSeasonOverview, locateSeasonSheet, readTotals } = await import('../js/services/sheet-layout.js');
 const { monthIndex, parseDate, parseGoalscorers, POSITION_CODE_MAP } = await import('../js/core/helpers.js');
@@ -38,6 +38,9 @@ const TICK_DAYS = 7;
 /** With more differences than this in one season, ALL TIME gets one finding for the whole column. */
 const MAX_PER_SEASON = 5;
 
+/** Texts in GEBEURTENIS for a match that was not played; the site shows them instead of the time. */
+const NOT_PLAYED = ['afgelast', 'uitgesteld', 'geannuleerd', 'geschrapt', 'gestaakt', 'niet gespeeld', 'forfait'];
+
 const RESULT_OF  = (us, them) => (us > them ? 'winst' : us < them ? 'verlies' : 'gelijk');
 const OWN_GOAL   = /^(eigen doelpunt|own ?goal|owngoal|og)$/i;
 const TITLE_ROWS = /^(KEEPERS?|VERDEDIGERS?|MIDDENVELDERS?|AANVALLERS?|EXTERNEN|TOTAAL)\s*(\(\d+\))?$/i;
@@ -52,6 +55,7 @@ export function cellName(row, col) {
 }
 
 const isNumber = cell => /^[+-]?\d+([.,]0+)?$/.test(cell ?? '');   // "3.00" is only another cell format
+const isClock  = cell => /^([01]?\d|2[0-3]):[0-5]\d$/.test(cell);
 const isPresent = cell => /^(true|waar)$/i.test(cell ?? '');
 const toCount  = cell => Math.abs(parseInt(cell, 10)) || 0;   // losses and goals against can be written as -3
 
@@ -102,7 +106,7 @@ function readPlayers(rows, { matchRows, playerRows, playerCols }, matches) {
     return players;
 }
 
-function checkSeason({ rows, layout, matches, players }, season, now, add) {
+function checkSeason({ rows, layout, matches, players }, season, { now, isCurrent }, add) {
     const [startYear] = season.split('-').map(Number);
     const { playerCols } = layout;
     const firstTick  = m => cellName(players[0]?.r ?? 0, m.col);
@@ -122,6 +126,18 @@ function checkSeason({ rows, layout, matches, players }, season, now, add) {
             const date = new Date(m.day);
             const seasonStart = date.getMonth() >= 6 ? date.getFullYear() : date.getFullYear() - 1;
             if (seasonStart !== startYear) add(`${label}: de datum ${m.date} valt buiten seizoen ${season}`, m.where('date'));
+        }
+
+        if (m.time && !isClock(m.time)) add(`${label}: de tijd "${m.time}" is onduidelijk (voorbeeld: 09:30)`, m.where('time'));
+        if (m.result && !m.played && !NOT_PLAYED.includes(m.result.toLowerCase())) {
+            add(`${label}: "${m.result}" is geen gekend resultaat (Winst, Gelijk, Verlies, Afgelast of Uitgesteld), tikfout?`, m.where('result'));
+        }
+
+        // Two played matches on one day can be right; as long as one has to be played it is probably a copied date
+        const isOn = x => !x.result || x.played;   // not cancelled
+        const twin = matches.find(x => x.col < m.col && x.day !== null && x.day === m.day && isOn(x));
+        if (twin && isOn(m) && !(m.result && twin.result)) {
+            add(`${label}: valt op dezelfde dag als die tegen ${twin.opponent} (${m.date}). Klopt de datum?`, m.where('date'));
         }
 
         if (m.day > now) {
@@ -165,6 +181,11 @@ function checkSeason({ rows, layout, matches, players }, season, now, add) {
         if (p.isRegular && !p.position) {
             add('Een speler heeft geen geldige positie (GK, VER, MID of AAN) en staat daardoor niet op de site', cellName(p.r, playerCols.position));
         }
+        const nationality = rows[p.r][playerCols.nationality];
+        if (isCurrent && p.isRegular && !NATIONALITY_MAP[nationality?.toUpperCase()]) {
+            add(`Een speler heeft ${nationality ? 'een onbekende' : 'geen'} nationaliteit en staat daardoor zonder vlag op de site (gekend: ${Object.keys(NATIONALITY_MAP).join(', ')})`,
+                cellName(p.r, playerCols.nationality));
+        }
         const counts = [['goals', p.goals, 'doelpunten', 'bij de doelpuntenmakers'], ['matches', p.matches, 'wedstrijden', 'keer aangevinkt als aanwezig']];
         for (const [col, expected, what, where] of counts) {
             const cell = rows[p.r][playerCols[col]];
@@ -190,6 +211,18 @@ function checkSeason({ rows, layout, matches, players }, season, now, add) {
             unknown.add(key);
             add(`Wedstrijd tegen ${m.opponent} (${m.date}): een doelpuntenmaker staat niet in de spelerslijst (tikfout?)`, m.where('goalscorers'));
         }
+    }
+
+    /* Golden shoe: "?" as long as the winners are not known */
+    if (layout.goldenShoe) {
+        const [row, col] = layout.goldenShoe;
+        const known = new Set(players.map(p => simplify(p.name)));
+        ['goud', 'zilver', 'brons'].forEach((place, i) => {
+            const name = rows[row + i]?.[col];
+            if (name && /[a-z]/i.test(name) && !known.has(simplify(name))) {
+                add(`Gouden schoen: de naam bij ${place} staat niet in de spelerslijst (tikfout?)`, cellName(row + i, col));
+            }
+        });
     }
 
     /* Season totals in the sheet itself */
@@ -222,6 +255,18 @@ function totalsOf(matches) {
         'PTN': count('winst') * 3 + count('gelijk'),
         '🧱': played.filter(m => m.them === 0).length,
     };
+}
+
+/** The numbers with decimals, calculated from the totals; none without a match */
+function averagesOf(totals) {
+    const { M, PTN } = totals;
+    return M ? { '%': PTN / (M * 3) * 100, 'D+/M': totals['D+'] / M, 'D-/M': totals['D-'] / M, '🧱/M': totals['🧱'] / M } : {};
+}
+
+/** Is this cell the number, rounded to the decimals it shows? Read as the site does: "3,42" would be 3 there. */
+function sameAverage(cell, expected) {
+    const decimals = cell.match(/[.,](\d+)/)?.[1].length ?? 0;
+    return Math.abs(Math.abs(parseFloat(cell)) - expected) <= 0.5 * 10 ** -decimals + 1e-9;
 }
 
 /** Longest run of matches in a row, over the seasons, with one of these results */
@@ -266,26 +311,55 @@ const sameTotal = (label, cell, expected) => (label === 'D±' ? parseInt(cell, 1
 function checkTotals(rows, totals, extraLabels, add) {
     const get = readTotals(rows);
     extraLabels.forEach(label => (Array.isArray(label) ? get(...label) : get(label)));   // throws when a title is gone
-    for (const [label, expected] of Object.entries(totals)) {
+    const wrong = Object.entries(totals).filter(([label, expected]) => !sameTotal(label, get(label), expected));
+    wrong.forEach(([label, expected]) => add(`${label} is ${get(label) || 'leeg'}, maar de seizoenssheets geven ${expected}`));
+    if (wrong.length) return;   // the averages follow from the totals
+
+    for (const [label, expected] of Object.entries(averagesOf(totals))) {
+        if (!extraLabels.includes(label)) continue;   // not on the site
         const value = get(label);
-        if (!sameTotal(label, value, expected)) add(`${label} is ${value || 'leeg'}, maar de seizoenssheets geven ${expected}`);
+        if (!sameAverage(value, expected)) add(`${label} is ${value || 'leeg'}, maar de seizoenssheets geven ${expected.toFixed(2)}`);
     }
 }
 
-function checkOverview(rows, seasons, add) {
-    const { cols, labelCol, seasons: seasonRows } = locateSeasonOverview(rows);
+function checkOverview(rows, seasons, complete, add) {
+    const { cols, labelCol, seasons: seasonRows, records, recordSeasons } = locateSeasonOverview(rows);
+    const titles = { 'D±': 'D+/-', '🧱': 'CS' };   // other names in this sheet; PTN is not on the site
     for (const { season, matches } of seasons) {
         const label = shortSeason(season);
         const row   = seasonRows.find(r => r[labelCol].replace(/[="\s]/g, '') === label);
         if (!row) { add(`Seizoen ${label} ontbreekt, het staat daardoor niet in de grafieken van het archief`); continue; }
 
-        const titles = { 'D±': 'D+/-', '🧱': 'CS' };   // other names in this sheet; PTN is not on the site
+        let   isRight = true;
         for (const [key, expected] of Object.entries(totalsOf(matches))) {
             const title = titles[key] ?? key;
             const cell  = row[cols[title]];
             if (key !== 'PTN' && !sameTotal(key, cell, expected)) {
+                isRight = false;
                 add(`${label}: ${title} is ${cell || 'leeg'}, maar de seizoenssheet geeft ${expected}`, cellName(rows.indexOf(row), cols[title]));
             }
+        }
+        const averages = isRight ? averagesOf(totalsOf(matches)) : {};   // they follow from the totals
+        for (const title of ['D+/M', 'D-/M']) {
+            const cell = row[cols[title]];
+            if (title in averages && !sameAverage(cell, averages[title])) {
+                add(`${label}: ${title} is ${cell || 'leeg'}, maar de seizoenssheet geeft ${averages[title].toFixed(2)}`, cellName(rows.indexOf(row), cols[title]));
+            }
+        }
+    }
+
+    // The club records on the site: the highest number and its season (with a tie any of them will do)
+    if (!complete) return;
+    const played = seasons.map(s => ({ label: shortSeason(s.season), totals: totalsOf(s.matches) })).filter(s => s.totals['M']);
+    for (const key of played.length ? ['M+', 'D+', 'D±', '🧱'] : []) {
+        const title = titles[key] ?? key, col = cols[title];
+        const most  = Math.max(...played.map(s => s.totals[key]));
+        const best  = played.filter(s => s.totals[key] === most).map(s => s.label);
+        if (!sameTotal(key, records[col], most)) {
+            add(`Record ${title} (MAX) is ${records[col] || 'leeg'}, maar de seizoenssheets geven ${most}`, cellName(rows.indexOf(records), col));
+        }
+        if (!best.includes((recordSeasons[col] ?? '').replace(/[="\s]/g, ''))) {
+            add(`Record ${title} staat bij seizoen ${recordSeasons[col] || '(leeg)'}, maar het is van ${best.join(' of ')}`, cellName(rows.indexOf(recordSeasons), col));
         }
     }
 }
@@ -360,8 +434,16 @@ function checkAllMatches(rows, seasons, now, add) {
         const opponent = row[cols['Tegenstander']], date = row[cols['Datum']];
         if (r <= header || !opponent || !date) return;
         if (!/^\d{1,2}-\d{1,2}-\d{4}$/.test(date)) return add(`Wedstrijd tegen ${opponent}: de datum "${date}" is onduidelijk (voorbeeld: 13-09-2026)`, cellName(r, cols['Datum']));
-        list.push({ r, row, opponent, day: dayKey(parseDDMMYYYY(date)) });
+        const day = dayKey(parseDDMMYYYY(date));
+        if (list.some(x => x.day === day && simplify(x.opponent) === simplify(opponent))) {
+            add(`Wedstrijd tegen ${opponent} (${date}) staat er twee keer in`, cellName(r, cols['Tegenstander']));
+            return;
+        }
+        list.push({ r, row, opponent, day });
     });
+
+    const clock   = time => time.replace(/^0(?=\d:)/, '');   // "09:30" and "9:30"
+    const scorers = raw => parseGoalscorers(raw).map(s => `${simplify(s.player)} ${s.goals}`).sort().join();
 
     for (const m of seasons.flatMap(s => s.matches)) {
         if (!m.played || m.day === null || isNaN(m.us) || isNaN(m.them) || now - m.day < GRACE_DAYS * DAY) continue;
@@ -376,6 +458,17 @@ function checkAllMatches(rows, seasons, now, add) {
         }
         if (other.row[cols['Home/Away']].toLowerCase() !== m.homeAway.toLowerCase()) {
             add(`${label}: thuis/uit is anders dan in de seizoenssheet`, cellName(other.r, cols['Home/Away']));
+        }
+        const inList = title => other.row[cols[title]];
+        for (const [title, what, value, same] of [
+            ['Tegenstander', 'de tegenstander', m.opponent, simplify(inList('Tegenstander')) === simplify(m.opponent)],
+            ['Tijd', 'de tijd', m.time, clock(inList('Tijd')) === clock(m.time)],
+            ['Stadion', 'het stadion', m.stadium, simplify(inList('Stadion')) === simplify(m.stadium)],
+        ]) {
+            if (!same) add(`${label}: ${what} is hier "${inList(title)}", maar "${value}" in de seizoenssheet`, cellName(other.r, cols[title]));
+        }
+        if (scorers(inList('Doelpuntenmakers')) !== scorers(m.goalscorers)) {
+            add(`${label}: de doelpuntenmakers zijn anders dan in de seizoenssheet`, cellName(other.r, cols['Doelpuntenmakers']));
         }
     }
 }
@@ -440,7 +533,7 @@ export function checkSheets(texts, { seasons: seasonList = SEASONS, seasonKeys =
     seasonList.forEach(({ season }, i) => inSheet(`SZN ${shortSeason(season)}`, seasonKeys[i], (rows, add) => {
         const data = { season, ...readSeason(rows) };
         seasons.push(data);
-        checkSeason(data, season, now, add);
+        checkSeason(data, season, { now, isCurrent: i === 0 }, add);
     }));
 
     const complete = seasons.length === seasonList.length;   // otherwise every total would seem wrong
@@ -458,7 +551,7 @@ export function checkSheets(texts, { seasons: seasonList = SEASONS, seasonKeys =
         const list = checkAllTimePlayers(rows, seasons, add);
         if (current) checkCurrentPlayers(rows, list, current, add);
     });
-    inSheet('VGL', 'seasonRecords', (rows, add) => checkOverview(rows, seasons, add));
+    inSheet('VGL', 'seasonRecords', (rows, add) => checkOverview(rows, seasons, complete, add));
     inSheet('WEDSTRIJDEN', 'searchAll', (rows, add) => checkAllMatches(rows, seasons, now, add));
 
     const addName = (text, cell) => findings.push({ sheet: 'Schrijfwijze', text, cell });

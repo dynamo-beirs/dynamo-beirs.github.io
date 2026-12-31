@@ -57,6 +57,50 @@ test('sign of the goal difference',   () => {
 test('streak differs',                () => finds(s => { s.allTime[14][3] = '2'; }, /Langste Winstreak is 2, maar de seizoenssheets geven 1/));
 test('largest win differs',           () => finds(s => { s.stat[15][3] = 'FC Beta'; }, /grootste overwinning is 3-1 tegen FC Beta, maar de seizoenssheet geeft 3-1 tegen FC Alfa/));
 
+test('unclear time',                  () => ['10u00', '25:00', '9.30'].forEach(time => finds(s => { s.season[3][8] = time; }, /de tijd ".+" is onduidelijk/, 'I4')));
+test('typing mistake in the result', () => {
+    finds(s => { s.season[14][8] = 'Afgelas'; }, /"Afgelas" is geen gekend resultaat/, 'I15');
+    assert.deepEqual(check(s => { s.season[14][8] = 'Afgelast'; }), []);
+    assert.deepEqual(check(s => { s.season[14][8] = 'uitgesteld'; }), []);
+});
+test('two matches on one day', () => {
+    const copied = result => s => {
+        s.season[1][9] = 'VK Delta'; s.season[2][9] = '15 May 2027'; s.season[3][9] = '19:30'; s.season[4][9] = 'Weidehof'; s.season[5][9] = 'Uit';
+        s.season[14][9] = result;
+    };
+    finds(copied(''), /valt op dezelfde dag als die tegen FC Alfa/, 'J3');
+    assert.deepEqual(check(copied('Afgelast')), []);
+});
+test('nationality', () => {
+    finds(s => { s.season[9][2] = ''; }, /geen nationaliteit/, 'C10');
+    finds(s => { s.season[9][2] = 'BLE'; }, /een onbekende nationaliteit/, 'C10');
+});
+test('golden shoe', () => {
+    finds(s => { s.season[21][10] = 'Piet Proev'; }, /de naam bij goud staat niet in de spelerslijst/, 'K22');
+    finds(s => { s.season[23][10] = 'Iemand'; }, /de naam bij brons/, 'K24');
+    assert.deepEqual(check(s => { s.season[21][10] = 'PIET PROEF'; s.season[22][10] = 'Gast Speler'; s.season[23][10] = '-'; }), []);
+});
+test('averages', () => {
+    finds(s => { s.stat[10][3] = '1.43'; }, /D\+\/M is 1\.43, maar de seizoenssheets geven 1\.33/);
+    finds(s => { s.stat[10][3] = '1,33'; }, /D\+\/M is 1,33/);   // the site would show 1
+    finds(s => { s.stat[13][3] = ''; }, /🧱\/M is leeg/);
+    finds(s => { s.allTime[9][3] = '50'; }, /% is 50, maar de seizoenssheets geven 44\.44/);
+    finds(s => { s.overview[1][11] = '3'; }, /D\+\/M is 3, maar de seizoenssheet geeft 1\.33/, 'L2');
+    assert.deepEqual(check(s => { s.stat[11][3] = '-1.3'; }), []);
+});
+test('club records in VGL', () => {
+    finds(s => { s.overview[2][6] = '9'; }, /Record D\+ \(MAX\) is 9, maar de seizoenssheets geven 4/, 'G3');
+    finds(s => { s.overview[3][3] = "'25-'26"; }, /Record M\+ staat bij seizoen '25-'26, maar het is van '26-'27/, 'D4');
+});
+test('details differ in WEDSTRIJDEN', () => {
+    finds(s => { s.matches[1][5] = '12:00'; }, /de tijd is hier "12:00", maar "10:00"/, 'F2');
+    finds(s => { s.matches[1][6] = 'Bosveld'; }, /het stadion is hier "Bosveld", maar "Parkstadion"/, 'G2');
+    finds(s => { s.matches[1][1] = 'FC Omega'; }, /de tegenstander is hier "FC Omega", maar "FC Alfa"/, 'B2');
+    finds(s => { s.matches[1][10] = 'Piet Proef (x3)'; }, /de doelpuntenmakers zijn anders/, 'K2');
+    finds(s => { s.matches.push([...s.matches[1]]); }, /staat er twee keer in/, 'B5');
+    assert.deepEqual(check(s => { s.matches[1][10] = 'GAST SPELER; Piet Proef (x2)'; }), []);
+});
+
 test('leftovers of the previous season', () => {
     finds(s => { s.season[14][8] = 'Winst'; }, /wordt nog gespeeld, maar heeft al een uitslag/, 'I15');
     finds(s => { s.season[18][8] = 'Piet Proef'; }, /wordt nog gespeeld, maar heeft al een uitslag/, 'I19');

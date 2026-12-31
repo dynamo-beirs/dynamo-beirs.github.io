@@ -25,7 +25,7 @@ const PLAYED_RESULTS = new Set(['winst', 'gelijk', 'verlies']);
 
 const DUTCH_MONTH_NAMES = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 
-const NATIONALITY_MAP = {
+export const NATIONALITY_MAP = {
     'BEL': { name: 'België',    flagSrc: '../img/icons/flags/belgium.svg' },
     'NLD': { name: 'Nederland', flagSrc: '../img/icons/flags/netherlands.svg' }
 };

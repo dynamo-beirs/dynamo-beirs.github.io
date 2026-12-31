@@ -1,7 +1,7 @@
 /* components/modals/MATCH-MODAL.CSS */
 
 /* Modal Content Base */
-.modal-content {
+:where(#matchCenterModal) .modal-content {
     max-width: 700px;
     padding: var(--modal-pad);
     background: white;

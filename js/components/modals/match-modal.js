@@ -6,7 +6,7 @@
  */
 
 import { escapeHtml, getOpponent, headToHead, kickoffTime, resultToClass, slug } from '../../core/helpers.js';
-import { canShareFile, findPlayer, forgetSharedKey, matchKey, matchLink, playerLink, shareFile, showNotice } from '../../core/share.js';
+import { canShareFile, findPlayer, matchKey, matchLink, playerLink, shareFile, showNotice } from '../../core/share.js';
 import { fetchAllMatches, fetchAllTimePlayers } from '../../services/data-service.js';
 import { ModalBase } from './modal-base.js';
 
@@ -243,7 +243,6 @@ class MatchModal extends ModalBase {
             </ul>
             <p class="h2h-note">Doelpunten: ${scored} voor, ${conceded} tegen</p>
             ${this._listHtml(matches.map(match => this.headToHeadItem(match, matchKey(match) === thisKey)), `Toon alle ${matches.length} wedstrijden`)}`;
-        body.onclick = event => this.openFromList(event, matches);
     }
 
     headToHeadItem(match, isThisMatch) {
@@ -256,18 +255,6 @@ class MatchModal extends ModalBase {
             <li class="${resultToClass(match.result)}">
                 ${isThisMatch ? `<div>${content}</div>` : `<a href="${escapeHtml(matchLink(match))}">${content}</a>`}
             </li>`;
-    }
-
-    /** Another match from the list, in the same window. The link itself is for a new tab. */
-    async openFromList(event, matches) {
-        const link = event.target.closest('.modal-list a');
-        if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-
-        const card = this.originEl;   // where the window came from: closing goes back there
-        forgetSharedKey();            // the address may still hold the previous match
-        await this.show(matches.find(match => matchLink(match) === link.href));
-        this.originEl = card;
     }
 }
 

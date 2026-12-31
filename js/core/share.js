@@ -49,13 +49,24 @@ export const findPlayer = (players, key) => players.find(player => slug(player.n
 /** Value of ?name=... in the address, or null. */
 export const sharedKey = name => new URLSearchParams(window.location.search).get(name);
 
-/** Takes the shared match or player out of the address, for when its window is closed. */
-export function forgetSharedKey() {
+/** { type: 'wedstrijd' or 'speler', key } of a link to a match or player on this site, otherwise null. */
+export function sharedTarget(href) {
+    const url  = new URL(href, window.location.href);
+    const type = ['wedstrijd', 'speler'].find(name => url.searchParams.get(name));
+    return type && url.origin === window.location.origin ? { type, key: url.searchParams.get(type) } : null;
+}
+
+/** The address of this page without a shared match or player. */
+export function withoutSharedKey() {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has('wedstrijd') && !url.searchParams.has('speler')) return;
     url.searchParams.delete('wedstrijd');
     url.searchParams.delete('speler');
-    history.replaceState(history.state, '', url);
+    return url.href;
+}
+
+/** Takes the shared match or player out of the address, for when its window is closed. */
+export function forgetSharedKey() {
+    if (sharedKey('wedstrijd') !== null || sharedKey('speler') !== null) history.replaceState(history.state, '', withoutSharedKey());
 }
 
 /* Sharing */

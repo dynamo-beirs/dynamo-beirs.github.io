@@ -13,7 +13,8 @@ import { renderForm } from '../components/form-strip.js';
 import { fetchCurrentSeasonMatches, fetchAllMatches } from '../services/data-service.js';
 import { FootballLoader } from '../components/loader.js';
 import { escapeHtml, resultToClass, resultToIcon } from '../core/helpers.js';
-import { findMatch, sharedKey, showNotice } from '../core/share.js';
+import { linkedMatch } from '../components/modals/linked-window.js';
+import { sharedKey, showNotice } from '../core/share.js';
 import { buildOpenCard, buildResultCard, animateMatchCards, bindMatchCardClicks } from '../components/match-card.js';
 import { sliceForTable, appendTableToggle } from '../components/player-table.js';
 
@@ -115,7 +116,7 @@ async function loadMatches() {
         animateMatchCards('.match-card', 'section');
         startCountdown(matches.upcoming);
         scrollTimelineToEnd();
-        openSharedMatch([...matches.all, ...(searchMatches ?? [])]);
+        openSharedMatch();
 
     } catch (error) {
         console.error('Error fetching or parsing matches:', error);
@@ -129,12 +130,12 @@ async function loadMatches() {
 }
 
 /** A shared link (?wedstrijd=...) opens its match, also one of a past season. */
-function openSharedMatch(matches) {
+async function openSharedMatch() {
     const key = sharedKey('wedstrijd');
     if (!key) return;
 
-    const match = findMatch(matches, key);
-    if (match) window.matchModal?.show({ ...match, isUpcoming: !match.score });
+    const match = await linkedMatch(key);
+    if (match) window.matchModal?.show(match);
     else       showNotice('Deze wedstrijd is niet gevonden');
 }
 

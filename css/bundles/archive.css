@@ -2590,7 +2590,7 @@ body.modal-open {
 /* components/modals/MATCH-MODAL.CSS */
 
 /* Modal Content Base */
-.modal-content {
+:where(#matchCenterModal) .modal-content {
     max-width: 700px;
     padding: var(--modal-pad);
     background: white;
@@ -3029,6 +3029,230 @@ body.modal-open {
     .stadium-name {
         padding: 0.5rem;
     }
+}
+
+/* ==== css/components/modals/player-modal.css ==== */
+/* components/modals/PLAYER-MODAL.CSS */
+
+/* Position-based Theme Variables */
+.modal-content.goalkeeper { --modal-theme: var(--dark-blue); }
+.modal-content.defender   { --modal-theme: var(--dark-green); }
+.modal-content.midfielder { --modal-theme: var(--dark-yellow); }
+.modal-content.attacker   { --modal-theme: var(--dynamo-red); }
+
+/* Modal Content Base */
+:where(#playerModal) .modal-content {
+    max-width: 500px;
+    border: 3px solid var(--modal-theme);
+}
+
+/* Player Header */
+.player-header {
+    margin-bottom: var(--modal-pad);
+    text-align: center;
+}
+
+#modalPlayerName {
+    position: relative;
+    margin: 0.5rem 0 0.3rem;
+    font-weight: 800;
+    font-size: var(--text-h3);
+    color: var(--dark-gray);
+}
+
+#modalPlayerName::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 50px;
+    height: 3px;
+    background: var(--modal-theme, var(--dynamo-red));
+    border-radius: var(--radius-sm);
+    transform: translateX(-50%);
+}
+
+#playerPosition {
+    margin: var(--grid-gap) auto;
+    font-weight: 600;
+    font-size: var(--text-body);
+    color: var(--modal-theme, var(--dynamo-red));
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.player-header .flag-icon {
+    display: block;
+    width: 40px;
+    height: auto;
+    margin: var(--grid-gap) auto;
+}
+
+/* Shared Stats Sections */
+.season-stats-section,
+.all-time-stats-section {
+    padding: var(--card-pad);
+    margin-bottom: var(--modal-pad);
+    background: white;
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-medium);
+}
+
+.modal-content > .all-time-stats-section:last-of-type,
+.modal-content > .season-stats-section:last-child {
+    margin-bottom: 0;
+}
+
+.all-time-stats-section:has(+ [hidden]) {
+    margin-bottom: 0;
+}
+
+/* Section Headings */
+.season-stats-section h3,
+.all-time-stats-section h3 {
+    position: relative;
+    margin-bottom: 0.8rem;
+    font-weight: 700;
+    font-size: var(--text-lg);
+    color: var(--dark-gray);
+    text-align: center;
+}
+
+.season-stats-section h3::after,
+.all-time-stats-section h3::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    width: 35px;
+    height: 2px;
+    background: var(--modal-theme, var(--dynamo-red));
+    border-radius: var(--radius-sm);
+    transform: translateX(-50%);
+}
+
+/* Stat Boxes */
+.stats-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.stat-box {
+    flex: 1;
+    min-width: 120px;
+    text-align: center;
+}
+
+.stat-box p {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0.8rem;
+    background: var(--nested-box);
+    color: var(--dark-gray);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-align: center;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-medium);
+}
+
+.stat-box i {
+    margin-right: 8px;
+    font-size: 1.1em;
+    color: var(--medium-gray);
+}
+
+/* Per Season */
+.player-seasons {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 0.4rem;
+    color: var(--dark-gray);
+    font-size: var(--text-sm);
+    text-align: center;
+}
+
+.player-seasons th,
+.player-seasons td {
+    padding: 0.5rem;
+    font-weight: 600;
+}
+
+.player-seasons thead th {
+    padding-block: 0;
+    color: var(--medium-gray);
+}
+
+.player-seasons tbody th,
+.player-seasons tbody td {
+    background: var(--nested-box);
+}
+
+.player-seasons tbody th { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.player-seasons tbody td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+
+/* Goals */
+.player-favourite {
+    margin: 0 0 0.8rem;
+    font-weight: 600;
+    font-size: var(--text-sm);
+    color: var(--dark-gray);
+    text-align: center;
+}
+
+#playerGoals .nowrap {
+    white-space: nowrap;
+}
+
+/* Responsive: Tablet */
+@media (max-width: 1024px) {
+    .player-header .flag-icon {
+        width: 35px;
+    }
+
+    .stats-container {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .stat-box {
+        flex: 1 1 calc(50% - 0.5rem);
+        min-width: calc(50% - 0.5rem);
+    }
+}
+
+/* Responsive: Mobile */
+@media (max-width: 480px) {
+    .player-header .flag-icon {
+        width: 30px;
+    }
+
+    .stat-box p {
+        padding: 0.6rem 0.8rem;
+    }
+
+    .stat-box i {
+        margin-right: 2px;
+    }
+
+    .player-seasons th,
+    .player-seasons td {
+        padding-inline: 0.2rem;
+    }
+}
+
+/* Very small phones: the two numbers below each other */
+@media (max-width: 350px) {
+    .stat-box { flex-basis: 100%; }
 }
 
 /* ==== css/components/modals/stat-modal.css ==== */

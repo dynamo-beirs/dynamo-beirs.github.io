@@ -4,9 +4,11 @@
  * Tiers: L1 (in-memory, lives as long as the page) → L2 (localStorage, survives visits) → network.
  *
  *   age < FRESH_TTL   → served from cache, no network.
- *   age < MAX_STALE   → served from cache AT ONCE, and refreshed in the background.
- *                       If the refreshed data differs, a small notice offers a reload
- *                       (the page itself is not re-rendered behind the visitor's back).
+ *   age < MAX_STALE   → served from cache, unless the SNAPSHOT (see below) was renewed since that
+ *                       copy was stored: then the snapshot is newer and is served instead. Waits at
+ *                       most SNAPSHOT_WAIT for it. Google is checked in the background; if its data
+ *                       differs, a small notice offers a reload (the page itself is not re-rendered
+ *                       behind the visitor's back).
  *   older / no cache  → the SNAPSHOT first (data/gid-<gid>.csv, a copy of the sheet that a GitHub
  *                       Action refreshes; same host, so fast). It is served at once
  *                       and checked against Google after the page has loaded; Google's answer is stored
@@ -23,6 +25,7 @@
 const CACHE_PREFIX       = 'dynamo:csv:v1:';
 const FRESH_TTL          = 5 * 60 * 1000;           // no revalidation needed
 const MAX_STALE          = 24 * 60 * 60 * 1000;     // serve stale up to a day, refresh behind it
+const SNAPSHOT_WAIT      = 1000;                    // slow connection: show the cached copy after this
 const SHOW_UPDATE_NOTICE = true;                    // set to false to refresh silently
 
 const _memoryCache = new Map();
@@ -44,7 +47,9 @@ function readEntry(url) {
 }
 
 function writeEntry(url, data) {
-    const payload = JSON.stringify({ timestamp: Date.now(), data });
+    // Which snapshot was online when this copy was stored: a later visit sees by this if it was renewed
+    const snapshot = snapshotsSeen.get(url) ?? readEntry(url)?.snapshot;
+    const payload  = JSON.stringify({ timestamp: Date.now(), data, snapshot });
     try {
         localStorage.setItem(CACHE_PREFIX + url, payload);
     } catch (e) {
@@ -110,18 +115,35 @@ function snapshotUrl(url) {
 }
 
 const activeSnapshots = new Map();
+const snapshotsSeen   = new Map();   // sheet URL -> fingerprint of its snapshot
 
-function fetchSnapshot(url) {
+/** Short fingerprint of a text: enough to see whether it changed. */
+function fingerprint(text) {
+    let hash = 0;
+    for (const char of normalise(text)) hash = (hash * 31 + char.codePointAt(0)) | 0;
+    return hash;
+}
+
+/** The snapshot, but only when it was renewed after this cached copy was stored; otherwise null. */
+async function renewedSnapshot(url, entry) {
+    const timeout  = new Promise(resolve => setTimeout(resolve, SNAPSHOT_WAIT, null));
+    // no-cache: ask the server whether it changed, the browser may keep it for 10 minutes
+    const snapshot = await Promise.race([fetchSnapshot(url, { cache: 'no-cache' }), timeout]);
+    return snapshot !== null && fingerprint(snapshot) !== entry.snapshot ? snapshot : null;
+}
+
+function fetchSnapshot(url, options) {
     const snapUrl = snapshotUrl(url);
     if (!snapUrl) return Promise.resolve(null);
     if (activeSnapshots.has(snapUrl)) return activeSnapshots.get(snapUrl);
 
     const promise = (async () => {
         try {
-            const res = await fetch(snapUrl);
+            const res = await fetch(snapUrl, options);
             if (!res.ok) return null;
             const text = await res.text();
             if (!text.trim() || looksLikeHtml(text)) return null;
+            snapshotsSeen.set(url, fingerprint(text));
             return text;
         } catch (e) {
             return null;   // no snapshot available: the caller falls back to Google
@@ -225,9 +247,11 @@ export async function fetchCsvCached(url) {
             return entry.data;
         }
         if (age < MAX_STALE) {
-            _memoryCache.set(url, entry.data);
-            revalidate(url, entry.data);
-            return entry.data;
+            const text = await renewedSnapshot(url, entry) ?? entry.data;
+            if (_memoryCache.has(url)) return _memoryCache.get(url);   // a concurrent caller got there first
+            _memoryCache.set(url, text);
+            revalidate(url, text);
+            return text;
         }
     }
 

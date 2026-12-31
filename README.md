@@ -71,7 +71,7 @@ Never edit `css/bundles/` or the header inside a page: the build script overwrit
 
 All matches and statistics come from the club's Google Sheets. A change in the sheet needs no change here.
 
-- **Fast first visit:** the site shows the copy in `data/` first and then checks Google for newer data (`js/services/fetch-csv.js`).
+- **Fast first visit:** the site shows the copy in `data/` first and then checks Google for newer data (`js/services/fetch-csv.js`). A returning visitor sees that copy too, when it was renewed since the last visit.
 - **Finding the data:** tables are found by their titles, not by their position (`js/services/sheet-layout.js`). Adding or moving columns is fine; renaming a title is not.
 - **New season:** add one line to `js/services/seasons.js`. Step-by-step guide in Dutch: [docs/nieuw-seizoen.md](docs/nieuw-seizoen.md).
 - **Managing the site:** weekly tasks, problems and handing over, in Dutch: [docs/beheer.md](docs/beheer.md).
